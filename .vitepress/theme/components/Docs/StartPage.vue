@@ -73,7 +73,7 @@
     </ul>
     <p>If you don't have PHP and Composer installed, here are some easy options to get you set up:</p>
     <ul>
-      <li><a href="https://herd.laravel.com/">Laravel Herd</a> gives Mac and Windows developers a quick local PHP environment.</li>
+      <li><a href="https://desktop.leafphp.dev">Leaf for Mac</a> sets up PHP, Composer and the Leaf CLI for you in one download.</li>
       <li><a href="https://php.new/">php.new</a> installs PHP and Composer on Windows, Linux, and Mac with one command.</li>
       <li><a href="https://www.apachefriends.org/">Xampp</a> is the traditional cross-platform web server package.</li>
     </ul>
