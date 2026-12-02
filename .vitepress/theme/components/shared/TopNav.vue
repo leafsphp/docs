@@ -104,9 +104,7 @@ const icons: Record<string, string> = {
   help: `<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>`,
 };
 
-const featured = ['Alchemy', 'Kata', 'Seedling'];
 const byName = (n: string) => products.find((p) => p.name === n)!;
-const others = products.filter((p) => !featured.includes(p.name));
 // Drawn in the Leaf line style (see DESIGN.md): thin ink strokes on a white
 // face, one flame accent. viewBox 0 0 48 48.
 const art: Record<string, string> = {
@@ -237,13 +235,6 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
                 <span>  deploy     Ship the app</span>
                 <span>  report     Weekly numbers</span>
               </span>
-            </a>
-          </div>
-          <div class="tn-others">
-            <a v-for="p in others" :key="p.name" :href="p.url" target="_blank" rel="noopener" class="tn-other">
-              <span class="tn-link-title tn-other-name"><img :src="p.logo" alt="" class="tn-logo tn-logo-sm" />{{ p.name }}</span>
-              <span class="tn-tag">{{ p.tagline }}</span>
-              <span class="tn-link-text">{{ p.menuDescription || p.description }}</span>
             </a>
           </div>
         </div>
@@ -528,13 +519,6 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
   height: 32px;
   border-radius: 8px;
 }
-.tn-others {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  padding: 10px 6px 4px;
-}
-
 .tn-fade-enter-active,
 .tn-fade-leave-active {
   transition: opacity 0.15s, transform 0.15s;
@@ -549,8 +533,7 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
   .tn-card-lede {
     font-size: 21px;
   }
-  .tn-list,
-  .tn-others {
+  .tn-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
