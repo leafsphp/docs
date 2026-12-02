@@ -12,7 +12,7 @@ head:
   - - link
     - rel: preload
       as: image
-      href: /showcase/tpl-pulse.jpg
+      href: /showcase/selll-dashboard.jpg
   - - link
     - rel: preload
       as: image
@@ -36,7 +36,7 @@ head:
   - - link
     - rel: preload
       as: image
-      href: /showcase/tpl-ledger.jpg
+      href: /showcase/selll-orders.jpg
   - - link
     - rel: preload
       as: image
@@ -48,7 +48,7 @@ head:
   - - link
     - rel: preload
       as: image
-      href: /showcase/tpl-adinkra.jpg
+      href: /showcase/selll-products.jpg
   - - link
     - rel: preload
       as: image
@@ -72,7 +72,7 @@ head:
   - - link
     - rel: preload
       as: image
-      href: /showcase/tpl-orbit.jpg
+      href: /showcase/selll-customers.jpg
   - - link
     - rel: preload
       as: image
