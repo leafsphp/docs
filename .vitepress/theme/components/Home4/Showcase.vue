@@ -32,7 +32,7 @@ const tiles: Tile[] = [
   { name: 'Selll', img: CL + 'selll-sm.webp', r: 0.515 },
   { name: 'Alchemy', img: '/showcase/alchemy.jpg', url: 'https://alchemy.leafphp.dev', r: 0.562 },
   { name: 'Orbit docs', img: '/showcase/tpl-orbit.jpg', template: true, r: 0.625 },
-  { name: 'Bitkern', img: CL + 'bitkern-sm.webp', r: 0.575 },
+  { name: 'Bitcart', img: '/showcase/bitcart.jpg', r: 0.625 },
 ];
 
 // Flex columns instead of CSS multi-column: Chrome drops tiles from a

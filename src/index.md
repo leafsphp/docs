@@ -76,7 +76,7 @@ head:
   - - link
     - rel: preload
       as: image
-      href: https://thecreativeleaf.com/assets/img/web/bitkern-sm.webp
+      href: /showcase/bitcart.jpg
 ---
 
 <script setup>
