@@ -164,10 +164,23 @@ html.dark .VPNavBar.home {
   @apply !max-w-[82rem];
 }
 
+/* nav content lines up with the homepage content column: the frame's 1px
+   rail plus the 40px (16px on phones) section padding */
+.VPNavBar.home .container {
+  padding-left: 40px !important;
+  padding-right: 40px !important;
+}
+@media (max-width: 640px) {
+  .VPNavBar.home .container {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}
+
 @media (min-width: 960px) {
   .VPNavBar.home .container {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 40px !important;
+    padding-right: 40px !important;
     border-left: 1px solid rgba(0, 0, 0, 0.08);
     border-right: 1px solid rgba(0, 0, 0, 0.08);
   }

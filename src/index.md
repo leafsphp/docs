@@ -28,6 +28,22 @@ head:
   - - link
     - rel: preload
       as: image
+      href: /showcase/agedstone.jpg
+  - - link
+    - rel: preload
+      as: image
+      href: /showcase/surveyr-dashboard.jpg
+  - - link
+    - rel: preload
+      as: image
+      href: /showcase/surveyr-submissions.jpg
+  - - link
+    - rel: preload
+      as: image
+      href: /showcase/surveyr-charts.jpg
+  - - link
+    - rel: preload
+      as: image
       href: /showcase/selll-orders.jpg
   - - link
     - rel: preload
