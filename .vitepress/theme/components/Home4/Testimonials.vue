@@ -9,7 +9,7 @@ const quotes = [
 </script>
 
 <template>
-  <section id="showcase" class="h4-soft">
+  <section id="showcase" class="h4-soft h4-quotes">
     <div class="h4-pad" style="padding-top: 88px; padding-bottom: 88px">
       <div class="h4-t-head">
         <div style="max-width: 460px">

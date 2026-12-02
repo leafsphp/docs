@@ -905,9 +905,17 @@
   pointer-events: none;
 }
 .lf .h4 .h4-wallcols {
-  columns: 4 240px;
-  column-gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   animation: h4-wallDrift 40s ease-in-out infinite alternate;
+}
+.lf .h4 .h4-wallcol {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .lf .h4 .h4-wall:hover .h4-wallcols {
   animation-play-state: paused;
@@ -915,8 +923,7 @@
 .lf.lf .h4 .h4-shot {
   display: block;
   position: relative;
-  break-inside: avoid;
-  margin: 0 0 8px;
+  margin: 0;
   overflow: hidden;
   border-radius: 6px;
   background: var(--h4-seg);
@@ -998,10 +1005,6 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 28px;
-  transition: background 0.25s ease;
-}
-.lf.lf .h4 .h4-qcell:hover {
-  background: var(--h4-hover);
 }
 .lf .h4 .h4-qcell::after {
   content: '';
@@ -1013,10 +1016,6 @@
   z-index: 1;
   background: linear-gradient(var(--h4-svgline), var(--h4-svgline)) center/1px 9px no-repeat,
     linear-gradient(var(--h4-svgline), var(--h4-svgline)) center/9px 1px no-repeat;
-  transition: transform 0.4s ease;
-}
-.lf .h4 .h4-qcell:hover::after {
-  transform: rotate(90deg);
 }
 .lf.lf .h4 .h4-qfeat {
   grid-column: 1 / -1;
@@ -1025,9 +1024,7 @@
   align-items: center;
   gap: 24px;
   padding: 40px 36px;
-  background: linear-gradient(135deg, var(--h4-feat-a), var(--h4-feat-b), var(--h4-feat-c), var(--h4-feat-a));
-  background-size: 240% 240%;
-  animation: h4-warm 12s ease-in-out infinite;
+  background: linear-gradient(135deg, var(--h4-feat-a), var(--h4-feat-b));
 }
 .lf.lf .h4 .h4-qfeat-text {
   flex: 1 1 460px;
@@ -1199,19 +1196,19 @@
   .lf .h4 .h4-sp,
   .lf .h4 .h4-stage,
   .lf .h4 .h4-code,
-  .lf.lf .h4 .h4-qcell:not(.h4-qfeat),
   .lf.lf .h4 section .h4-h2 {
     animation: h4-upIn linear both;
     animation-timeline: view();
     animation-range: entry 5% cover 22%;
   }
   .lf .h4 .h4-feat:nth-child(3n + 2),
-  .lf.lf .h4 .h4-qcell:nth-child(3n + 2),
   .lf .h4 .h4-sp:nth-child(odd) {
     animation-range: entry 12% cover 28%;
   }
-  .lf .h4 .h4-feat:nth-child(3n),
-  .lf.lf .h4 .h4-qcell:nth-child(3n + 3) {
+  .lf.lf .h4 .h4-quotes .h4-h2 {
+    animation: none;
+  }
+  .lf .h4 .h4-feat:nth-child(3n) {
     animation-range: entry 18% cover 34%;
   }
 }
@@ -1294,9 +1291,6 @@
   }
   .lf .h4 .h4-hub-line {
     display: none;
-  }
-  .lf .h4 .h4-wallcols {
-    columns: 2;
   }
   .lf .h4 .h4-wall {
     height: 620px;
