@@ -16,15 +16,12 @@ interface Tile {
 
 const tiles: Tile[] = [
   { name: 'Seev Plus', img: CL + 'seev-plus-sm.webp', r: 0.625 },
-  { name: 'Selll dashboard', img: '/showcase/selll-dashboard.jpg', r: 0.625 },
   { name: 'Afro Asia Media', img: CL + 'afro-asia-media-sm.webp', url: 'https://apps.apple.com/gh/app/afro-asia-media/id6756530786', r: 0.460 },
   { name: 'Kata', img: '/showcase/kata.jpg', url: 'https://kata.leafphp.dev', r: 0.562 },
   { name: 'Field Notes blog', img: '/showcase/tpl-fieldnotes.jpg', template: true, r: 0.625 },
-  { name: '1936 Brand Consult', img: CL + '1936-brand-consult-sm.webp', url: 'https://1936brandconsult.com/', r: 0.625 },
   { name: 'Skedaddle', img: CL + 'skedaddle-sm.webp', r: 0.460 },
   { name: 'Selll orders', img: '/showcase/selll-orders.jpg', r: 0.625 },
   { name: 'Friday', img: '/showcase/friday.jpg', r: 0.562 },
-  { name: 'AfroMachine Music', img: CL + 'afromachine-sm.webp', url: 'https://www.afromachinemusic.com/', r: 0.625 },
   { name: 'Selll products', img: '/showcase/selll-products.jpg', r: 0.625 },
   { name: 'Wubalo', img: CL + 'wubalo-sm.webp', r: 0.625 },
   { name: 'Craftly', img: '/showcase/craftly.jpg', r: 0.562 },

@@ -12,10 +12,6 @@ head:
   - - link
     - rel: preload
       as: image
-      href: /showcase/selll-dashboard.jpg
-  - - link
-    - rel: preload
-      as: image
       href: https://thecreativeleaf.com/assets/img/web/afro-asia-media-sm.webp
   - - link
     - rel: preload
@@ -28,10 +24,6 @@ head:
   - - link
     - rel: preload
       as: image
-      href: https://thecreativeleaf.com/assets/img/web/1936-brand-consult-sm.webp
-  - - link
-    - rel: preload
-      as: image
       href: https://thecreativeleaf.com/assets/img/web/skedaddle-sm.webp
   - - link
     - rel: preload
@@ -41,10 +33,6 @@ head:
     - rel: preload
       as: image
       href: /showcase/friday.jpg
-  - - link
-    - rel: preload
-      as: image
-      href: https://thecreativeleaf.com/assets/img/web/afromachine-sm.webp
   - - link
     - rel: preload
       as: image

@@ -13,6 +13,17 @@ const locales = [
   ['FR', 'Bon retour'],
   ['DE', 'Willkommen zurück'],
 ];
+// Panel rows live in data, not template literals: fully static v-if branches
+// get compiled to cached static HTML that comes back empty after a tab switch.
+const touches = [
+  ['reads', 'h4-muted', '.leaf/CONTEXT.md'],
+  ['reads', 'h4-muted', 'app/routes/*.php'],
+  ['writes', 'h4-good', 'app/routes/_webhooks.php'],
+  ['writes', 'h4-good', 'app/controllers/WebhooksController.php'],
+  ['syncs', '', '.leaf/CONTEXT.md'],
+];
+const jobs = ['SendEmailJob · user 42', 'SendEmailJob · user 43', 'SendEmailJob · user 44'];
+const upload = { name: 'emma.jpg', path: 'uploads/avatars/emma.jpg' };
 const mod = ref(0);
 const lang = ref(0);
 const cur = computed(() => mods[mod.value]);
@@ -45,17 +56,11 @@ const lines = computed(() => toLines(cur.value.src));
           <div class="h4-card h4-mod-card">
             <div v-if="cur.key === 'ai'" style="display: flex; flex-direction: column; gap: 4px">
               <p style="font-size: 15px; font-weight: 600; margin-bottom: 6px">What the agent touches</p>
-              <div class="h4-mono h4-touch"><span class="h4-muted">reads&nbsp;&nbsp;</span> .leaf/CONTEXT.md</div>
-              <div class="h4-mono h4-touch"><span class="h4-muted">reads&nbsp;&nbsp;</span> app/routes/*.php</div>
-              <div class="h4-mono h4-touch"><span class="h4-good">writes&nbsp;</span> app/routes/_webhooks.php</div>
-              <div class="h4-mono h4-touch"><span class="h4-good">writes&nbsp;</span> app/controllers/WebhooksController.php</div>
-              <div class="h4-mono h4-touch"><span style="color: #E8753A">syncs&nbsp;&nbsp;</span> .leaf/CONTEXT.md</div>
+              <div v-for="(t, i) in touches" :key="i" class="h4-mono h4-touch"><span :class="t[1]" :style="{ display: 'inline-block', width: '7ch', color: t[1] ? undefined : '#E8753A' }">{{ t[0] }}</span> {{ t[2] }}</div>
             </div>
             <div v-else-if="cur.key === 'queue'" style="display: flex; flex-direction: column">
               <p style="font-size: 15px; font-weight: 600; margin-bottom: 6px">Jobs</p>
-              <div class="h4-qrow"><span class="h4-mono" style="font-size: 12px">SendEmailJob · user 42</span><span class="h4-jb">done</span></div>
-              <div class="h4-qrow"><span class="h4-mono" style="font-size: 12px">SendEmailJob · user 43</span><span class="h4-jb" style="animation-delay: -2s">done</span></div>
-              <div class="h4-qrow"><span class="h4-mono" style="font-size: 12px">SendEmailJob · user 44</span><span class="h4-jb" style="animation-delay: -4s">done</span></div>
+              <div v-for="(j, i) in jobs" :key="j" class="h4-qrow"><span class="h4-mono" style="font-size: 12px">{{ j }}</span><span class="h4-jb" :style="{ animationDelay: `${-2 * i}s` }">done</span></div>
               <span class="h4-muted" style="font-size: 12px; margin-top: 10px">The page answered right away. The worker sends the emails.</span>
             </div>
             <div v-else-if="cur.key === 'files'" style="display: flex; flex-direction: column; gap: 12px">
@@ -63,7 +68,7 @@ const lines = computed(() => toLines(cur.value.src));
               <div class="h4-upload">
                 <span class="h4-upload-thumb" />
                 <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
-                  <span style="font-size: 13px">emma.jpg</span><span class="h4-mono h4-muted" style="font-size: 11px">uploads/avatars/emma.jpg</span>
+                  <span style="font-size: 13px">{{ upload.name }}</span><span class="h4-mono h4-muted" style="font-size: 11px">{{ upload.path }}</span>
                 </div>
               </div>
               <span class="h4-good" style="font-size: 12px">Uploaded</span>
