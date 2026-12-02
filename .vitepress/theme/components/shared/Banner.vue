@@ -35,7 +35,7 @@ const dismiss = () => {
   <div ref="el" class="banner">
     <div class="banner-inner">
       <p class="banner-copy">
-        <span class="banner-kicker">740k+ installs</span>
+        <span class="banner-kicker">810k+ installs</span>
         <span class="banner-divider" aria-hidden="true">/</span>
         <span class="banner-detail">Look back on the journey with us.</span>
       </p>

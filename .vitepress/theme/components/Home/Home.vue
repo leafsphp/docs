@@ -1,31 +1,37 @@
 <script setup>
-// Homepage direction F (Nov 2026): builders and agents, framework first.
-import Hero from '../Home3/Hero.vue';
-import Demo from '../Home3/Demo.vue';
-import Sponsors from '../Home3/Sponsors.vue';
-import OneCommand from '../Home3/OneCommand.vue';
-import WhyLeaf from '../Home3/WhyLeaf.vue';
-import WhereLeafSits from '../Home3/WhereLeafSits.vue';
-import Testimonials from '../Home3/Testimonials.vue';
-import Ecosystem from '../Home3/Ecosystem.vue';
-import Showcase from '../Home3/Showcase.vue';
-import FinalCta from '../Home3/FinalCta.vue';
+// Homepage direction I1 (Dec 2026): Vite-style split hero with sponsors right
+// under it, Livewire-style feature grid, module tabs, real showcase wall.
+import Hero from '../Home4/Hero.vue';
+import Sponsors from '../Home4/Sponsors.vue';
+import CodeBand from '../Home4/CodeBand.vue';
+import Features from '../Home4/Features.vue';
+import Modules from '../Home4/Modules.vue';
+import OneCommand from '../Home4/OneCommand.vue';
+import Frontends from '../Home4/Frontends.vue';
+import Showcase from '../Home4/Showcase.vue';
+import Testimonials from '../Home4/Testimonials.vue';
+import Toolchain from '../Home4/Toolchain.vue';
+import Newsletter from '../Home4/Newsletter.vue';
+import FinalCta from '../Home4/FinalCta.vue';
 import SiteFooter from '../Home3/SiteFooter.vue';
 import '../Home3/home3.css';
+import '../Home4/home4.css';
 </script>
 
 <template>
   <div class="lf">
-    <div class="home-shell">
+    <div class="home-shell h4">
       <Hero />
-      <Demo />
       <Sponsors />
+      <CodeBand />
+      <Features />
+      <Modules />
       <OneCommand />
-      <WhyLeaf />
-      <WhereLeafSits />
-      <Testimonials />
-      <Ecosystem />
+      <Frontends />
       <Showcase />
+      <Testimonials />
+      <Toolchain />
+      <Newsletter />
       <FinalCta />
       <SiteFooter />
     </div>
