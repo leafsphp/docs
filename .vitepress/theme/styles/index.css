@@ -2157,8 +2157,9 @@ html.dark ::-webkit-scrollbar-thumb {
   }
 }
 
-/* the first paragraph under a docs title reads as its subtitle */
-.vp-doc h1 + p {
+/* the first paragraph under a docs title reads as its subtitle
+   (not the homepage hero, which sits inside .vp-doc too) */
+.vp-doc h1 + p:not(.h4-hero-lede) {
   margin-top: 14px !important;
   font-size: 18.5px !important;
   line-height: 1.6 !important;

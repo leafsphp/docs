@@ -32,9 +32,8 @@ const copy = () => {
         <span class="h4-mono h4-muted h4-eyebrow">FREE AND OPEN SOURCE</span>
         <h1 class="h4-h1">The easiest way to build a real web app, <span class="h4-grad">by hand or with AI</span></h1>
         <p class="h4-muted h4-hero-lede">
-          Leaf is a lightweight web framework. Start a project in one command, add sign-in, payments and more as you
-          need them, and run it anywhere PHP runs, down to a few-dollar shared plan. The code stays clean whether you
-          write it or your coding agent does.
+          Leaf gives you and your coding agent everything a real app needs: sign-in, payments, email and a database,
+          ready when you need them. When it's built, it runs on hosting that costs a few dollars a month.
         </p>
         <div class="h4-hero-btns">
           <a class="h4-btn h4-btn-ink" href="/docs/">Start building <span aria-hidden="true">→</span></a>
