@@ -883,16 +883,20 @@
 }
 
 /* showcase wall */
+/* the wall sits in the content column like every other section's body */
 .lf .h4 .h4-wallframe {
-  background: var(--h4-wallframe);
-  padding: 8px;
-  border-top: 1px solid var(--h4-line);
+  padding: 0 40px 96px;
+}
+@media (max-width: 640px) {
+  .lf .h4 .h4-wallframe {
+    padding: 0 16px 72px;
+  }
 }
 .lf .h4 .h4-wall {
   position: relative;
   height: 700px;
   overflow: hidden;
-  background: var(--h4-wall);
+  background: var(--h4-soft);
   border-radius: 16px;
   outline: 1px solid var(--h4-line);
 }
@@ -901,13 +905,14 @@
   position: absolute;
   inset: auto 0 0 0;
   height: 160px;
-  background: linear-gradient(transparent, var(--h4-wall));
+  background: linear-gradient(transparent, var(--h4-soft));
   pointer-events: none;
 }
 .lf .h4 .h4-wallcols {
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  padding: 8px;
   animation: h4-wallDrift 40s ease-in-out infinite alternate;
 }
 .lf .h4 .h4-wallcol {
