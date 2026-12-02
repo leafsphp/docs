@@ -53,6 +53,7 @@ Okay, now let’s get your app live! 🚀
 | :-------------------------------------------------------------- | :--------------------------------------------------------- |
 | [Fly.io](/learn/deployment/flyio/)              | One-command deploys with `php leaf deploy`                 |
 | [Render](/learn/deployment/render/)             | Free-plan git-based deploys, prepared by the Leaf CLI      |
+| [Shared hosting](/learn/deployment/shared-hosting/) | cPanel and other shared plans, by upload, no terminal needed |
 | [Digital Ocean](/learn/deployment/digitalocean/) | Deploying LeafMVC projects to a new Digital Ocean droplet  |
 | [Heroku](/learn/deployment/heroku/)              | Deploying a base Leaf project to Heroku using the Leaf CLI |
 
