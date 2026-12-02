@@ -2,12 +2,13 @@
 import { products } from '../shared/ecosystem';
 
 const url = (n: string) => products.find((p) => p.name === n)?.url || '/docs/modules';
-const logo = (n: string) => products.find((p) => p.name === n)?.logo || '';
+// tools without a logo of their own carry the Leaf mark
+const logo = (n: string) => products.find((p) => p.name === n)?.logo || '/logo-circle.png';
 
 const tools = [
-  { name: 'Auth', d: 'Login, roles, permissions and subscriptions', tile: 'linear-gradient(135deg,#F5B731,#E8753A)', ab: 'Au', url: url('Auth') },
+  { name: 'Auth', d: 'Login, roles, permissions and subscriptions', img: logo('Auth'), url: url('Auth') },
   { name: 'Alchemy', d: 'Tests, code style and CI from one config', img: logo('Alchemy'), url: url('Alchemy') },
-  { name: 'Kata', d: 'Design systems your AI can build with', tile: 'linear-gradient(135deg,#F9C9E0,#E7A6C9)', ab: 'Ka', url: url('Kata') },
+  { name: 'Kata', d: 'Design systems your AI can build with', img: logo('Kata'), url: url('Kata') },
   { name: 'Fetch', d: 'The fetch() you know, on the server', img: logo('Fetch'), url: url('Fetch') },
   { name: 'Seedling', d: 'Command-line tools with the same Leaf feel', img: logo('Seedling'), url: url('Seedling') },
   { name: 'Hana', d: 'A lightweight React alternative', img: logo('Hana JS'), url: url('Hana JS') },
@@ -26,8 +27,7 @@ const tools = [
       </div>
       <div class="h4-trows">
         <a v-for="t in tools" :key="t.name" class="h4-trow" :href="t.url" target="_blank" rel="noopener">
-          <img v-if="t.img" :src="t.img" alt="" width="28" height="28" class="h4-trow-img" loading="lazy" />
-          <span v-else class="h4-mono-tile" :style="{ background: t.tile }">{{ t.ab }}</span>
+          <img :src="t.img" alt="" width="28" height="28" class="h4-trow-img" loading="lazy" />
           <span class="h4-trow-n">{{ t.name }}</span>
           <span class="h4-muted h4-trow-d">{{ t.d }}</span>
           <span class="h4-trow-arrow" aria-hidden="true">→</span>
