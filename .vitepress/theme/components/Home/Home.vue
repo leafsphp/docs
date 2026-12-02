@@ -5,6 +5,7 @@ import Hero from '../Home4/Hero.vue';
 import Sponsors from '../Home4/Sponsors.vue';
 import CodeBand from '../Home4/CodeBand.vue';
 import Features from '../Home4/Features.vue';
+import Costs from '../Home4/Costs.vue';
 import Modules from '../Home4/Modules.vue';
 import OneCommand from '../Home4/OneCommand.vue';
 import Frontends from '../Home4/Frontends.vue';
@@ -25,6 +26,7 @@ import '../Home4/home4.css';
       <Sponsors />
       <CodeBand />
       <Features />
+      <Costs />
       <Modules />
       <OneCommand />
       <Frontends />

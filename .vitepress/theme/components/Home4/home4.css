@@ -1361,3 +1361,67 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* what it costs */
+.lf .h4 .h4-cost-file {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.lf .h4 .h4-cost-cmd {
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--h4-face);
+  border: 1px solid var(--h4-mini-line);
+}
+.lf .h4 .h4-cost-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--h4-mini-line);
+}
+.lf.lf .h4 .h4-cost-link {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--h4-link);
+  text-decoration: none;
+  margin-top: 4px;
+}
+.lf.lf .h4 .h4-cost-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lf .h4 .h4-cost-bar {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.lf .h4 .h4-cost-track {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--h4-chip);
+  overflow: hidden;
+}
+.lf .h4 .h4-cost-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--h4-tick);
+  transition: width 0.35s ease;
+}
+.lf .h4 .h4-cost-fill-on {
+  background: #e8753a;
+}
+.lf .h4 .h4-cost-val {
+  min-width: 56px;
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lf .h4 .h4-cost-fill {
+    transition: none;
+  }
+}
