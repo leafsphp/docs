@@ -158,9 +158,9 @@ Prefer logging over re-enabling debug output in production. See [Application Env
 
 ## Async support is paused while Eien is rebuilt <Badge type="danger" text="BREAKING" />
 
-`$app->ws()`, the `eien.enabled` config key, and the automatic Eien detection inside `app()->run()` are all removed from the core. Eien is being rewritten from the ground up to cover Swoole *and* other async PHP runtimes like ReactPHP behind one contract, and it is not ready yet.
+`$app->ws()`, the `eien.enabled` config key, and the Swoole-based Eien detection inside `app()->run()` are all removed from the core. [Eien](/docs/eien) has been rebuilt on FrankenPHP worker mode and is in preview. It does not cover WebSockets.
 
-If your v4 app used Eien or `$app->ws()`, there is no drop-in v5 replacement today. Your options are to stay on Leaf 4 until the new Eien lands, or run Leaf inside your own Swoole/ReactPHP worker and handle WebSockets separately. See [Async PHP with Leaf](/docs/swoole) for what that involves and what's coming.
+If your v4 app used the Swoole-based Eien for speed, the new [Eien](/docs/eien) keeps your app in memory without code changes once it is released. If it used `$app->ws()`, there is no drop-in v5 replacement today: stay on Leaf 4, or run Leaf inside your own Swoole/ReactPHP worker and handle WebSockets separately. See [Async PHP with Leaf](/docs/swoole) for what that involves.
 
 Related: Leaf 5 adds `Leaf\Router::reset()`, which clears all routes, hooks, middleware, and cached request state. Call it between requests if you run Leaf in a long-running process, and between tests if your suite boots the app more than once.
 

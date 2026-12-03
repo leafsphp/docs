@@ -1,16 +1,14 @@
 <!-- markdownlint-disable no-inline-html -->
 
-# Async PHP with Leaf <StatusBadge label="Being rebuilt" tone="wip" title="Leaf's async story is being rewritten from the ground up" description="Eien is being rebuilt for Leaf 5 with first-class support for Swoole and other async PHP runtimes like ReactPHP. This page documents what works today and what's coming." meta="Docs target: Leaf 5" href="#eien-is-being-rebuilt" link-text="What's coming" />
+# Async PHP with Leaf
 
-PHP normally handles one request at a time and starts fresh on every one. Async runtimes like [Swoole](https://swoole.com), [ReactPHP](https://reactphp.org), or [OpenSwoole](https://openswoole.com) change that: your app boots once, stays in memory, and handles many requests concurrently. That means faster responses, and room for WebSockets, timers, or background work inside your app process.
+PHP normally handles one request at a time and starts fresh on every one. Long-running runtimes change that: your app boots once, stays in memory, and serves many requests from the same process.
 
-::: warning Eien is being rebuilt
+::: tip Eien now runs on FrankenPHP
 
-[Eien](https://github.com/leafsphp/eien), the module that connected Leaf to Swoole, is being rewritten from the ground up for Leaf 5.
+[Eien](/docs/eien), Leaf's runtime, has been rebuilt on [FrankenPHP](https://frankenphp.dev) worker mode and is in preview. It keeps your app in memory between requests without any changes to your code.
 
-The rewrite makes Eien Leaf's async layer in general, with proper support for **Swoole** and other async PHP libraries like **ReactPHP**, behind one shared contract, so switching runtimes doesn't mean rewriting your app.
-
-Until it ships, Leaf 5 has no built-in async integration. Everything below describes how to run Leaf in a long-running process today, by hand.
+The Swoole-based version of Eien is no longer maintained, and the plan described here earlier, one contract across Swoole and ReactPHP, has been dropped. The rest of this page covers running Leaf inside those runtimes by hand.
 
 :::
 
@@ -18,7 +16,7 @@ Until it ships, Leaf 5 has no built-in async integration. Everything below descr
 
 Earlier versions of Leaf shipped a built-in integration with Eien: the core auto-detected it and exposed WebSocket routes through `app()->ws()`.
 
-Leaf 5 removes that coupling. `app()->ws()` and the automatic Eien detection are no longer part of the core. Long-running server setups now live outside the core, which keeps the framework lean for the majority of apps that run behind PHP-FPM, and gives the async integration room to be rebuilt properly instead of living half-inside the router.
+Leaf 5 removes that coupling. `app()->ws()` and the automatic Eien detection are no longer part of the core. Swoole and ReactPHP setups now live outside the core, which keeps the framework lean for the majority of apps that run behind PHP-FPM.
 
 If you're upgrading an app that used `app()->ws()`, see the [upgrade guide](/docs/upgrade-guide). For now, those routes need to move to a dedicated WebSocket setup.
 
@@ -31,10 +29,8 @@ You can still run Leaf inside Swoole, ReactPHP, or any long-running worker by bo
 
 Anything stored in a static property or a singleton also survives between requests, so be deliberate about what you cache and what you rebuild.
 
-## What's coming
+## WebSockets
 
-The new Eien aims to give every async runtime the same shape in Leaf: one way to boot your app, one lifecycle for requests, one place for WebSockets, timers, and background tasks, whether you run it on Swoole or ReactPHP.
+`app()->ws()` was removed in Leaf 5 and has no replacement yet, in Eien or in the core. Until it does, WebSocket routes need a dedicated setup outside your Leaf app.
 
-If you're running Leaf on an async runtime today, or you want a specific library supported, we'd genuinely like to hear about it on [GitHub](https://github.com/leafsphp/leaf/discussions) or [Discord](https://discord.gg/Pkrm9NJPE3). Real setups shape what the rewrite prioritises.
-
-*This page will be updated as the new integration lands.*
+If you're running Leaf on an async runtime today, tell us about your setup on [GitHub](https://github.com/leafsphp/leaf/discussions) or [Discord](https://discord.gg/Pkrm9NJPE3).
