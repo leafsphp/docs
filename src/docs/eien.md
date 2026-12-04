@@ -1,6 +1,6 @@
 <!-- markdownlint-disable no-inline-html -->
 
-# Eien <StatusBadge label="Preview" tone="wip" title="Eien is in preview" description="Worker mode lives on the v5.x development branches of Leaf, its modules and Eien itself, and is not in a tagged release yet." meta="Docs target: Leaf 5" href="#trying-it-today" link-text="How to try it" />
+# Eien <StatusBadge label="Preview" tone="wip" title="Eien is in preview" description="Eien 5.0 is the first release built on FrankenPHP. Worker mode needs Leaf 5.1 or newer." meta="Docs target: Leaf 5" href="#trying-it-today" link-text="How to try it" />
 
 Eien is Leaf's runtime for apps that need more speed than a classic PHP setup gives them. It runs your app on [FrankenPHP](https://frankenphp.dev) in worker mode, where the app boots once and every request after that is served from memory.
 
@@ -58,8 +58,8 @@ The first run downloads FrankenPHP into a `.eien` folder in your home directory.
 
 Vite, the queue worker and the other processes `leaf serve` starts alongside your app keep working as before.
 
-::: info Needs the v5.x CLI
-The `leaf serve` integration lives on the `v5.x` branches of the Leaf CLI and of `leafs/mvc-core`. If your versions predate it, use the `eien` command below.
+::: info Needs Leaf CLI 5.1
+The `leaf serve` integration is in Leaf CLI 5.1 and `leafs/mvc-core` 5.3. If your versions predate it, use the `eien` command below.
 :::
 
 ### The eien command
