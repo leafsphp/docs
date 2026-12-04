@@ -140,7 +140,7 @@ When something breaks, the error message is the first thing your assistant reads
 
 <img src="/images/crash-ai-error.png" style="width:100%; border-radius: 8px; margin: 15px 0;" alt="A Leaf crash report where the error message itself explains the three ways to fix it" />
 
-That's a real crash screen. No googling, no source diving, no guessing which of five Stack Overflow answers applies to your setup. The remediation is the message, and it's honest about context: what works in Leaf MVC, what a lite app needs instead. Your assistant reads it once and fixes the problem, and so do you.
+That's a real crash screen. No googling, no source diving, no guessing which of five Stack Overflow answers applies to your setup. The remediation is the message, and it names the context: what works in Leaf MVC, what a lite app needs instead. Your assistant reads it once and fixes the problem, and so do you.
 
 The crash screen itself is built for handoff too: **Copy as Markdown** turns the whole report (message, stack, request context, breadcrumbs) into something you can paste straight into a chat, and **Open with AI** sends it there directly.
 
