@@ -47,7 +47,7 @@ Then serve your app the way you always have:
 leaf serve
 ```
 
-The first run downloads FrankenPHP into a `.eien` folder in your home directory. That happens once and is shared by all your apps. From then on `leaf serve` runs your app in worker mode, and restarts the workers whenever you edit a PHP file or your `.env`, so your changes still show up on the next request.
+The first run downloads FrankenPHP into a `.eien` folder in your home directory. That happens once and is shared by all your apps. If the download fails, or there is no build for your machine, `leaf serve` tells you and carries on with PHP's built-in server. From then on `leaf serve` runs your app in worker mode, and restarts the workers whenever you edit a PHP file or your `.env`, so your changes still show up on the next request.
 
 | Command | What it does |
 | :-- | :-- |
@@ -176,15 +176,13 @@ Several Leaf modules remember things about the current request on objects that n
 | CORS | Headers are worked out again for every request, so each one is answered for its own origin |
 | Error pages | Breadcrumbs and request details on crash reports |
 | Database | A query that was built but never run. A transaction the request left open is rolled back as soon as the request ends. |
-| Vite | The list of preloaded assets, and the check for a running dev server. The build manifest stays in memory. |
+| Vite | The list of preloaded assets, the check for a running dev server, and a CSP nonce that Vite generated. The build manifest stays in memory. |
 | Mail | Errors from earlier sends |
+| Redis | A connection that sat idle is checked before it is used again, and reopened if the server closed it |
 
 The cache, Redis, queue, file system, session and cookie modules were reviewed too and needed no changes, since they keep nothing about a request once it is over.
 
-Two things are left to you:
-
-- **A CSP nonce set with `Vite::useCspNonce()` stays until you set it again.** Call it inside a middleware so every request gets a fresh one. Calling it once in `index.php` gives every visitor the same nonce.
-- **A Redis connection is opened once per worker.** Redis keeps idle connections open by default. If your server is configured with a `timeout`, a worker that sat idle for longer will fail its next Redis call.
+One thing is left to you: a CSP nonce you pass in yourself, as in `Vite::useCspNonce($nonce)`, stays until you set it again. Set it inside a middleware so every request gets its own. A nonce that Vite generates for you, with `Vite::useCspNonce()` and no argument, is replaced before every request wherever you call it.
 
 ### Database connections
 
@@ -254,7 +252,7 @@ Routes that spend most of their time in the database will see a smaller differen
 ## What Eien does not do yet
 
 - **WebSockets.** `app()->ws()` was removed in Leaf 5 and Eien does not replace it yet.
-- **Windows.** There is no FrankenPHP build for Eien to download on Windows yet, so `leaf serve` keeps using PHP's built-in server there.
+- **Windows and Intel Macs.** FrankenPHP publishes a Windows build that Eien does not use yet, and it has no build for Intel Macs. On both, `leaf serve` keeps using PHP's built-in server, so having Eien installed changes nothing.
 - **Swoole and ReactPHP.** An earlier version of this page described a rebuild around those runtimes. Eien runs on FrankenPHP instead, and the Swoole-based version of Eien is no longer maintained.
 
 If you run Eien on a real app, tell us how it goes on [GitHub](https://github.com/leafsphp/leaf/discussions) or [Discord](https://discord.gg/Pkrm9NJPE3).
