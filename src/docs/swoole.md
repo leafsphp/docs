@@ -6,7 +6,7 @@ PHP normally handles one request at a time and starts fresh on every one. Long-r
 
 ::: tip Eien now runs on FrankenPHP
 
-[Eien](/docs/eien), Leaf's runtime, has been rebuilt on [FrankenPHP](https://frankenphp.dev) worker mode and is in preview. It keeps your app in memory between requests without any changes to your code.
+[Eien](/docs/eien), Leaf's runtime, has been rebuilt on [FrankenPHP](https://frankenphp.dev) worker mode. It keeps your app in memory between requests without any changes to your code.
 
 The Swoole-based version of Eien is no longer maintained, and the plan described here earlier, one contract across Swoole and ReactPHP, has been dropped. The rest of this page covers running Leaf inside those runtimes by hand.
 

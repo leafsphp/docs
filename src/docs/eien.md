@@ -1,6 +1,6 @@
 <!-- markdownlint-disable no-inline-html -->
 
-# Eien <StatusBadge label="Preview" tone="wip" title="Eien is in preview" description="Eien 5.0 is the first release built on FrankenPHP. Worker mode needs Leaf 5.1 or newer." meta="Docs target: Leaf 5" href="#trying-it-today" link-text="How to try it" />
+# Eien
 
 Eien is Leaf's runtime for apps that need more speed than a classic PHP setup gives them. It runs your app on [FrankenPHP](https://frankenphp.dev) in worker mode, where the app boots once and every request after that is served from memory.
 
@@ -31,7 +31,7 @@ app()->run();
 
 This is a complete Eien app. Leaf MVC apps work the same way, since `Leaf\Core::runApplication()` ends in the same `run()` call.
 
-## Trying it today
+## Installation
 
 Install Eien, then update Leaf and its modules to their latest releases:
 

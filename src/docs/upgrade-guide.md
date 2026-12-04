@@ -158,7 +158,7 @@ Prefer logging over re-enabling debug output in production. See [Application Env
 
 ## Async support is paused while Eien is rebuilt <Badge type="danger" text="BREAKING" />
 
-`$app->ws()`, the `eien.enabled` config key, and the Swoole-based Eien detection inside `app()->run()` are all removed from the core. [Eien](/docs/eien) has been rebuilt on FrankenPHP worker mode and is in preview. It does not cover WebSockets.
+`$app->ws()`, the `eien.enabled` config key, and the Swoole-based Eien detection inside `app()->run()` are all removed from the core. [Eien](/docs/eien) has been rebuilt on FrankenPHP worker mode. It does not cover WebSockets.
 
 If your v4 app used the Swoole-based Eien for speed, the new [Eien](/docs/eien) keeps your app in memory without code changes once it is released. If it used `$app->ws()`, there is no drop-in v5 replacement today: stay on Leaf 4, or run Leaf inside your own Swoole/ReactPHP worker and handle WebSockets separately. See [Async PHP with Leaf](/docs/swoole) for what that involves.
 
