@@ -142,6 +142,32 @@ app()->csrf([
 ]);
 ```
 
+## When the session starts
+
+The token lives in the visitor's session, and Leaf waits to start that session until it is needed. A visitor who arrives with no session cookie, on a request that CSRF does not check (a `GET`, or a route in `except`), gets no session at first. The session starts and the `XSRF-TOKEN` cookie is set the first time your app asks for the token. `csrf()->form()`, `@csrf` in Blade, `csrf()->token()` and an Inertia page render all count.
+
+This keeps crawlers and health checks from leaving a session file behind on every request.
+
+If your frontend never loads a page that asks for the token, like an SPA hosted somewhere else, give it a route to call when it starts up:
+
+```php
+app()->get('/csrf-cookie', function () {
+    csrf()->token();
+
+    return response()->noContent();
+});
+```
+
+To start the session on every request instead, turn waiting off:
+
+```php
+app()->csrf([
+  'lazy' => false,
+]);
+```
+
+Do the same if your pages `echo` output before they call `csrf()->form()`. PHP cannot start a session once output has begun.
+
 ## Rotating tokens
 
 By default, Leaf generates one CSRF token per session and keeps it for the lifetime of that session. This plays nicely with multiple open tabs, since every tab shares the same valid token.

@@ -157,7 +157,10 @@ A raw `exit()` or `die()` in your own code still works, but PHP gives Leaf no wa
 
 Sessions are isolated between requests by FrankenPHP itself, so `session()` and `$_SESSION` behave the way you expect.
 
-One thing to plan for is cost. PHP's default session handler writes a file per session, and in our tests an app that started a session on every request from a client without cookies was limited by those file writes in both classic and worker mode.
+Leaf does two things to keep them cheap:
+
+- **A session starts when a visitor needs one.** With CSRF protection on, Leaf waits until your app asks for the token before it starts a session. A crawler or an API client that never submits a form leaves no session file behind. See [When the session starts](/docs/security/csrf#when-the-session-starts).
+- **Expired sessions are cleared on a timer.** PHP normally clears them on a random 1 in 100 requests, and that request waits while every session file is checked. A worker does it every five minutes instead, after the response has gone out. If you have set `session.gc_probability` to `0`, Leaf takes that to mean you clear sessions yourself and leaves them alone.
 
 ## Leaf modules
 
@@ -169,7 +172,7 @@ Several Leaf modules remember things about the current request on objects that n
 | Form | Validation errors |
 | Lingo | A locale forced with `overrideCurrentLocale()` |
 | Inertia | Props shared during a request and the history flags. Props shared while booting are kept. |
-| CSRF | Each request starts its own session and token |
+| CSRF | Each request gets its own session and token, started when the token is first needed |
 | CORS | Headers are worked out again for every request, so each one is answered for its own origin |
 | Error pages | Breadcrumbs and request details on crash reports |
 | Database | A query that was built but never run. A transaction the request left open is rolled back as soon as the request ends. |
@@ -235,6 +238,16 @@ On a 15-core Mac, a fresh Leaf MVC app served through FrankenPHP:
 The slowest 1% of JSON requests took about 17.6 ms in classic mode and 1.5 ms in worker mode. Each figure is the median of three runs with 32 connections, and the routes did not touch a database.
 
 In an earlier test on a 6 vCPU Linux VM, using a hand-written worker script, a bare Leaf app with three routes went from about 40,000 to about 75,000 requests per second, between 1.7 and 1.9 times faster. The gain is larger for MVC apps because they do more work while booting, and that is the work a worker skips.
+
+Sessions have their own cost. On the same machine, a bare Leaf app with CSRF protection on, in worker mode:
+
+| Request | Before | Now |
+| :-- | :-- | :-- |
+| JSON route, visitor with no session | 1,974 req/s | 53,458 req/s |
+| JSON route, returning visitor | 1,756 req/s | 36,183 req/s |
+| Route that prints the token, visitor with no session | 1,568 req/s | 17,370 req/s |
+
+"Before" is Leaf starting a session on every request and PHP clearing expired sessions inside requests. That run left about 100,000 session files behind within a minute, and scanning them is what held it down. The last row still creates a session per request, since every new visitor who is shown a form needs one.
 
 Routes that spend most of their time in the database will see a smaller difference, since worker mode removes boot time and leaves query time as it is.
 
