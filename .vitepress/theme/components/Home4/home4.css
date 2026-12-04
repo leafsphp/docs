@@ -1175,6 +1175,26 @@
 
 /* keyframes */
 @keyframes h4-d1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(80px, 30px) scale(1.1); } }
+/* hero stack story */
+.lf .h4 .h4-st-ask rect { fill: var(--h4-face); stroke: var(--h4-chip); }
+.lf .h4 .h4-st-ask text { fill: var(--h4-ink); }
+.lf .h4 .h4-st-caret { fill: #e8753a; animation: h4-caret 1s steps(1) infinite; }
+.lf .h4 .h4-st-flow { animation: h4-flow 0.9s linear infinite; }
+.lf .h4 .h4-st-layer { transition: stroke 0.4s ease; }
+.lf .h4 .h4-st-layer.h4-st-hot { stroke: #e8753a; }
+.lf .h4 .h4-st-name { fill: #c2561f; opacity: 0; transform: translateY(4px); transform-box: fill-box; transition: opacity 0.4s ease, transform 0.4s ease; }
+.lf .h4 .h4-st-name.h4-st-in { opacity: 1; transform: none; }
+.lf .h4 .h4-st-chip rect { fill: var(--h4-face); stroke: var(--h4-chip); transition: fill 0.3s ease, stroke 0.3s ease; }
+.lf .h4 .h4-st-chip text { fill: var(--h4-muted); transition: fill 0.3s ease; }
+.lf .h4 .h4-st-wire { stroke: #e8753a; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.lf .h4 .h4-st-on rect { fill: var(--h4-peach); stroke: #e8753a; }
+.lf .h4 .h4-st-on text { fill: #c2561f; }
+.lf .h4 .h4-st-on .h4-st-wire { opacity: 1; animation: h4-wire 0.6s ease-out forwards; }
+.lf .h4 .h4-st-core { animation: h4-core 3.2s ease-in-out infinite; }
+@keyframes h4-caret { 50% { opacity: 0; } }
+@keyframes h4-flow { to { stroke-dashoffset: -6; } }
+@keyframes h4-wire { to { stroke-dashoffset: 0; } }
+@keyframes h4-core { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 10px rgba(232, 117, 58, 0.45)); } }
 @keyframes h4-floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes h4-upIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes h4-popIn { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: none; } }

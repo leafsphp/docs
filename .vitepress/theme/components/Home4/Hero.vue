@@ -1,5 +1,55 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+
+// hero story: the agent asks, Leaf plugs in the module, the app gains the feature
+const chips = [
+  { name: 'auth', x: 52, y: 140, wire: 'M52 140 L120 168' },
+  { name: 'db', x: 368, y: 140, wire: 'M368 140 L300 168' },
+  { name: 'billing', x: 48, y: 286, wire: 'M48 282 L120 254' },
+  { name: 'mail', x: 372, y: 286, wire: 'M372 282 L300 254' },
+];
+const steps = [
+  { ask: 'Add sign-in', mod: 'auth', gain: 'Sign-in' },
+  { ask: 'Save the orders', mod: 'db', gain: 'Orders' },
+  { ask: 'Take payments', mod: 'billing', gain: 'Checkout' },
+  { ask: 'Email receipts', mod: 'mail', gain: 'Receipts' },
+];
+const at = ref(0);
+const run = ref(0);
+const phase = ref(3);
+const typed = ref(steps[0].ask);
+const step = computed(() => steps[at.value]);
+let timers: ReturnType<typeof setTimeout>[] = [];
+const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
+
+const play = () => {
+  timers = [];
+  if (document.hidden) {
+    later(play, 1000);
+    return;
+  }
+  // fade the last step out before its labels change
+  phase.value = 0;
+  typed.value = '';
+  const next = (at.value + 1) % steps.length;
+  later(() => {
+    at.value = next;
+    run.value++;
+  }, 400);
+  const ask = steps[next].ask;
+  for (let i = 1; i <= ask.length; i++) later(() => (typed.value = ask.slice(0, i)), 400 + i * 50);
+  const done = 400 + ask.length * 50;
+  later(() => (phase.value = 1), done + 250);
+  later(() => (phase.value = 2), done + 850);
+  later(() => (phase.value = 3), done + 1350);
+  later(play, done + 3200);
+};
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  later(play, 2400);
+});
+onBeforeUnmount(() => timers.forEach(clearTimeout));
 
 const methods = [
   { label: 'Leaf CLI', cmd: 'leaf create my-app' },
@@ -51,8 +101,8 @@ const copy = () => {
         </div>
       </div>
       <div class="h4-hero-art">
-        <svg class="h4-floaty" viewBox="0 0 420 420" width="420" height="420" role="img"
-          aria-label="A Leaf app drawn as stacked layers: your app on top, modules in the middle, Leaf core at the base">
+        <svg class="h4-floaty h4-stack" viewBox="0 0 420 420" width="420" height="420" role="img"
+          aria-label="Your coding agent asks for a feature, Leaf plugs in the module for it, and your app gains it: sign-in, orders, payments and email">
           <defs>
             <linearGradient id="h4base" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stop-color="#F5B731" />
@@ -60,31 +110,32 @@ const copy = () => {
               <stop offset="1" stop-color="#C24F24" />
             </linearGradient>
           </defs>
-          <path d="M210 236 L330 296 L330 308 L210 368 L90 308 L90 296 Z" fill="url(#h4base)" />
+          <!-- leaf core -->
+          <path class="h4-st-core" d="M210 236 L330 296 L330 308 L210 368 L90 308 L90 296 Z" fill="url(#h4base)" />
           <path d="M210 236 L330 296 L210 356 L90 296 Z" fill="#2B1A10" stroke="#E8753A" stroke-width="1.2" stroke-linejoin="round" />
           <text x="210" y="300" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#F5B731">leaf core</text>
-          <path class="h4-svg-face h4-svg-line" d="M210 150 L330 210 L210 270 L90 210 Z" stroke-width="1.2" stroke-linejoin="round" />
-          <text class="h4-svg-faint" x="210" y="214" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11">modules</text>
-          <path class="h4-svg-face h4-svg-line" d="M210 70 L330 130 L210 190 L90 130 Z" stroke-width="1.2" stroke-linejoin="round" />
-          <text class="h4-svg-faint" x="210" y="134" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11">your app</text>
-          <path class="h4-svg-line" d="M120 168 L52 140" stroke-width="1" />
-          <path class="h4-svg-line" d="M300 168 L368 140" stroke-width="1" />
-          <path class="h4-svg-line" d="M120 254 L48 282" stroke-width="1" />
-          <path class="h4-svg-line" d="M300 254 L372 282" stroke-width="1" />
-          <g class="h4-svg-chip">
-            <rect x="14" y="122" width="76" height="28" rx="8" />
-            <rect x="330" y="122" width="76" height="28" rx="8" />
-            <rect x="10" y="268" width="76" height="28" rx="8" />
-            <rect x="334" y="268" width="76" height="28" rx="8" />
+          <!-- modules -->
+          <path class="h4-svg-face h4-svg-line h4-st-layer" :class="{ 'h4-st-hot': phase >= 2 }" d="M210 150 L330 210 L210 270 L90 210 Z" stroke-width="1.2" stroke-linejoin="round" />
+          <text class="h4-svg-faint" x="210" y="226" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11">modules</text>
+          <text class="h4-st-name" :class="{ 'h4-st-in': phase >= 2 }" x="210" y="244" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11">+ {{ step.mod }}</text>
+          <!-- your app -->
+          <path class="h4-svg-face h4-svg-line h4-st-layer" :class="{ 'h4-st-hot': phase >= 3 }" d="M210 70 L330 130 L210 190 L90 130 Z" stroke-width="1.2" stroke-linejoin="round" />
+          <text class="h4-svg-faint" x="210" y="126" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11">your app</text>
+          <text class="h4-st-name" :class="{ 'h4-st-in': phase >= 3 }" x="210" y="146" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="500">{{ step.gain }}</text>
+          <!-- module chips and their connectors -->
+          <g v-for="(c, i) in chips" :key="c.name" class="h4-st-chip" :class="{ 'h4-st-on': i === at && phase >= 1 }">
+            <path class="h4-svg-line" :d="c.wire" stroke-width="1" fill="none" />
+            <path :key="'w' + run" class="h4-st-wire" :d="c.wire" pathLength="1" stroke-width="1.6" fill="none" />
+            <rect :x="c.x - 38" :y="c.y - 18" width="76" height="28" rx="8" />
+            <text :x="c.x" :y="c.y" text-anchor="middle" font-family="Inter, sans-serif" font-size="11">{{ c.name }}</text>
           </g>
-          <g class="h4-svg-text" font-family="Inter, sans-serif" font-size="11" text-anchor="middle">
-            <text x="52" y="140">auth</text>
-            <text x="368" y="140">db</text>
-            <text x="48" y="286">billing</text>
-            <text x="372" y="286">queue</text>
+          <!-- the agent's request -->
+          <path class="h4-st-flow" d="M210 44 L210 70" stroke="#E8753A" stroke-width="1.2" stroke-dasharray="3 3" />
+          <g class="h4-st-ask">
+            <rect x="110" y="8" width="200" height="34" rx="17" />
+            <circle cx="132" cy="25" r="4" fill="#E8753A" />
+            <text x="144" y="29" font-family="ui-monospace, Menlo, monospace" font-size="12">{{ typed }}<tspan class="h4-st-caret">|</tspan></text>
           </g>
-          <circle cx="210" cy="40" r="4" fill="#E8753A" />
-          <path d="M210 44 L210 70" stroke="#E8753A" stroke-width="1.2" stroke-dasharray="3 3" />
         </svg>
       </div>
     </div>
