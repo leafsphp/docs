@@ -39,7 +39,7 @@ Until the tagged release, install the development versions of Eien, Leaf core an
 leaf install eien@v5.x-dev leaf@v5.x-dev http@v5.x-dev
 ```
 
-If your app uses Auth, Form, Lingo or Inertia, install their `v5.x-dev` versions too. Those are the versions that clear their per-request state in a worker (see [Leaf modules](#leaf-modules)).
+If your app uses Auth, Form, Lingo, Inertia, CSRF, CORS, Vite or Mail, install their `v5.x-dev` versions too. Those are the versions that clear their per-request state in a worker (see [Leaf modules](#leaf-modules)).
 
 Then serve your app the way you always have:
 
@@ -149,6 +149,8 @@ Caching things that are the same for everybody is fine and is part of why worker
 
 `response()->exit()`, `response()->redirect()` and `app()->halt()` work as they always have. Under Eien they end the request and leave the worker running.
 
+The same goes for the places where Leaf ends a request for you: a failed CSRF check (with or without your own `onError` handler), an auth middleware that turns a visitor away, and the answer to a CORS preflight request.
+
 A raw `exit()` or `die()` in your own code still works, but PHP gives Leaf no way to catch it, so the worker shuts down and boots again. The response is correct and that one request pays the full boot cost. Prefer the response helpers.
 
 ### Sessions
@@ -168,10 +170,18 @@ Several Leaf modules remember things about the current request on objects that n
 | Lingo | A locale forced with `overrideCurrentLocale()` |
 | Inertia | Props shared during a request and the history flags. Props shared while booting are kept. |
 | CSRF | Each request starts its own session and token |
+| CORS | Headers are worked out again for every request, so each one is answered for its own origin |
 | Error pages | Breadcrumbs and request details on crash reports |
 | Database | A query that was built but never run. A transaction the request left open is rolled back as soon as the request ends. |
+| Vite | The list of preloaded assets, and the check for a running dev server. The build manifest stays in memory. |
+| Mail | Errors from earlier sends |
 
-The queue, cache, Redis, mail, file system and Vite modules have not been reviewed for worker mode yet. They may be fine, but test the paths you rely on before putting them behind Eien in production.
+The cache, Redis, queue, file system, session and cookie modules were reviewed too and needed no changes, since they keep nothing about a request once it is over.
+
+Two things are left to you:
+
+- **A CSP nonce set with `Vite::useCspNonce()` stays until you set it again.** Call it inside a middleware so every request gets a fresh one. Calling it once in `index.php` gives every visitor the same nonce.
+- **A Redis connection is opened once per worker.** Redis keeps idle connections open by default. If your server is configured with a `timeout`, a worker that sat idle for longer will fail its next Redis call.
 
 ### Database connections
 
@@ -195,6 +205,20 @@ if (\defined('LEAF_WORKER') && \LEAF_WORKER && \method_exists('Leaf\App', 'onWor
 The `method_exists` check keeps your package working on versions of Leaf that predate worker mode. `LEAF_WORKER` is `true` when the current process was started as a worker.
 
 If your package holds something the request must let go of straight away, like a lock or an open transaction, use `App::afterWorkerRequest()` instead. Leaf runs it right after the response is sent, without waiting for the next request to arrive.
+
+If your package ends a request itself, replace `exit` with `Leaf\Http\Halt::now()`. Send your response first, then call it. In a worker it stops the request and keeps the worker running, and on a classic setup it exits as before.
+
+```php
+response()->json(['error' => 'Not allowed'], 403);
+
+if (\method_exists('Leaf\Http\Halt', 'now')) {
+    \Leaf\Http\Halt::now();
+}
+
+exit;
+```
+
+The `method_exists` check and the trailing `exit` keep the package working with versions of the HTTP module that predate worker mode.
 
 ## Performance
 
