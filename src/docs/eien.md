@@ -1,10 +1,15 @@
 <!-- markdownlint-disable no-inline-html -->
 
-# Eien <StatusBadge label="Preview" tone="wip" title="Eien is in preview" description="Worker mode lives on the v5.x development branches of Leaf and its modules, and is not in a tagged release yet. The eien command is built from source for now." meta="Docs target: Leaf 5" href="#trying-it-today" link-text="How to try it" />
+# Eien <StatusBadge label="Preview" tone="wip" title="Eien is in preview" description="Worker mode lives on the v5.x development branches of Leaf, its modules and Eien itself, and is not in a tagged release yet." meta="Docs target: Leaf 5" href="#trying-it-today" link-text="How to try it" />
 
 Eien is Leaf's runtime for apps that need more speed than a classic PHP setup gives them. It runs your app on [FrankenPHP](https://frankenphp.dev) in worker mode, where the app boots once and every request after that is served from memory.
 
-You don't rewrite anything to use it. The same `index.php` that runs under PHP-FPM or `leaf serve` runs under Eien.
+You don't rewrite anything to use it. Install Eien, and `leaf serve` starts running your app on it:
+
+```bash:no-line-numbers
+leaf install eien
+leaf serve
+```
 
 ## How it works
 
@@ -28,17 +33,55 @@ This is a complete Eien app. Leaf MVC apps work the same way, since `Leaf\Core::
 
 ## Trying it today
 
-Worker mode needs the development versions of Leaf core and the HTTP module:
+Until the tagged release, install the development versions of Eien, Leaf core and the HTTP module:
 
 ```bash:no-line-numbers
-composer require leafs/leaf:v5.x-dev leafs/http:v5.x-dev
+leaf install eien@v5.x-dev leaf@v5.x-dev http@v5.x-dev
 ```
 
-If your app uses Auth, Form, Lingo or Inertia, require their `v5.x-dev` versions too. Those are the versions that clear their per-request state in a worker (see [Leaf modules](#leaf-modules)).
+If your app uses Auth, Form, Lingo or Inertia, install their `v5.x-dev` versions too. Those are the versions that clear their per-request state in a worker (see [Leaf modules](#leaf-modules)).
+
+Then serve your app the way you always have:
+
+```bash:no-line-numbers
+leaf serve
+```
+
+The first run downloads FrankenPHP into a `.eien` folder in your home directory. That happens once and is shared by all your apps. From then on `leaf serve` runs your app in worker mode, and restarts the workers whenever you edit a PHP file or your `.env`, so your changes still show up on the next request.
+
+| Command | What it does |
+| :-- | :-- |
+| `leaf serve` | Serves the app on Eien in worker mode, restarting workers when files change |
+| `leaf serve --prod` | Serves the way production does: no file watching, no file checks, two workers per CPU core |
+| `leaf serve --no-eien` | Uses PHP's built-in server, as if Eien was not installed |
+
+Vite, the queue worker and the other processes `leaf serve` starts alongside your app keep working as before.
+
+::: info Needs the v5.x CLI
+The `leaf serve` integration lives on the `v5.x` branches of the Leaf CLI and of `leafs/mvc-core`. If your versions predate it, use the `eien` command below.
+:::
+
+### The eien command
+
+Eien also ships its own command in your `vendor` folder. It is what `leaf serve` calls, and it is the one to use on a server where the Leaf CLI is not installed:
+
+```bash:no-line-numbers
+php vendor/bin/eien serve --prod
+```
+
+| Command | What it does |
+| :-- | :-- |
+| `eien serve` | Same as `leaf serve` with Eien installed |
+| `eien info` | Shows how Eien would serve the app, without starting anything |
+| `eien install` | Downloads FrankenPHP ahead of time |
+
+`serve` and `info` accept `--port`, `--host`, `--prod`, `--threads`, `--no-worker`, `--no-watch`, `--jit` and `--verbose`. Run `php vendor/bin/eien help` for the full list.
+
+Eien writes the server config it generates, and the server's log, into a `.eien` folder in your project. That folder ignores itself in git.
 
 ### With FrankenPHP directly
 
-[Install FrankenPHP](https://frankenphp.dev/docs/), then start it from your project root with your entry file as the worker script:
+Eien is a thin layer over FrankenPHP, so you can skip it and run FrankenPHP yourself. [Install FrankenPHP](https://frankenphp.dev/docs/), then start it from your project root with your entry file as the worker script:
 
 ::: code-group
 
@@ -72,46 +115,15 @@ If you prefer a `Caddyfile`, this is the equivalent for an MVC app:
 
 `num` is how many copies of your app stay booted. Each one serves a single request at a time, so it is also the number of requests PHP can work on at once.
 
-### With the eien command
-
-The `eien` command wraps those steps. It downloads FrankenPHP for you, works out where your entry file is, writes the server config into a `.eien` folder in your project and starts the server.
-
-It is built from source for now, which needs [Rust](https://rustup.rs):
-
-```bash:no-line-numbers
-git clone -b v5.x https://github.com/leafsphp/eien
-cd eien/runner
-cargo build --release
-```
-
-That leaves the binary at `target/release/eien`. Put it somewhere on your `PATH`, then fetch the runtime once:
-
-```bash:no-line-numbers
-eien install
-```
-
-From then on, run this inside any Leaf project:
-
-```bash:no-line-numbers
-eien serve --prod
-```
-
-| Command | What it does |
-| :-- | :-- |
-| `eien serve` | Serves the app in classic mode, so code edits show up on the next request |
-| `eien serve --prod` | Serves the app in worker mode with file checks turned off |
-| `eien info` | Shows what Eien detected and how it would serve the app, without starting anything |
-| `eien install` | Downloads FrankenPHP into `~/.eien` |
-
-`serve` and `info` accept `--port`, `--threads`, `--no-worker` and `--jit`. Run `eien help` for the full list.
-
 ## What to know about worker mode
 
 Most Leaf apps run under Eien unchanged. What differs is that the process keeps running after the response is sent, and everything in this section follows from that.
 
-### Code changes need a restart
+### Code changes restart the workers
 
-A worker keeps your code in memory, so editing a file does nothing until the worker restarts. That is why `eien serve` without `--prod` stays in classic mode. Use worker mode for production and for checking performance.
+A worker keeps your code in memory, so an edit does nothing until the worker restarts. In development Eien handles that for you: it watches your PHP files and your `.env`, and restarts the workers when one changes. Folders your app writes to or that only change on install (`vendor`, `node_modules`, `storage`) are left out.
+
+With `--prod` nothing is watched, so restart the server when you deploy new code.
 
 ### Statics and singletons outlive the request
 
@@ -195,7 +207,7 @@ Routes that spend most of their time in the database will see a smaller differen
 ## What Eien does not do yet
 
 - **WebSockets.** `app()->ws()` was removed in Leaf 5 and Eien does not replace it yet.
-- **Worker mode while developing.** Eien does not watch your files yet, so development uses classic mode.
+- **Windows.** There is no FrankenPHP build for Eien to download on Windows yet, so `leaf serve` keeps using PHP's built-in server there.
 - **Swoole and ReactPHP.** An earlier version of this page described a rebuild around those runtimes. Eien runs on FrankenPHP instead, and the Swoole-based version of Eien is no longer maintained.
 
 If you run Eien on a real app, tell us how it goes on [GitHub](https://github.com/leafsphp/leaf/discussions) or [Discord](https://discord.gg/Pkrm9NJPE3).
