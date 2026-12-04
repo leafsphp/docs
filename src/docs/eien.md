@@ -33,13 +33,14 @@ This is a complete Eien app. Leaf MVC apps work the same way, since `Leaf\Core::
 
 ## Trying it today
 
-Until the tagged release, install the development versions of Eien, Leaf core and the HTTP module:
+Install Eien, then update Leaf and its modules to their latest releases:
 
 ```bash:no-line-numbers
-leaf install eien@v5.x-dev leaf@v5.x-dev http@v5.x-dev
+leaf install eien
+composer update
 ```
 
-If your app uses Auth, Form, Lingo, Inertia, CSRF, CORS, Vite or Mail, install their `v5.x-dev` versions too. Those are the versions that clear their per-request state in a worker (see [Leaf modules](#leaf-modules)).
+Eien needs Leaf 5.1 and the HTTP module 5.1 or newer. If your app uses Auth, Form, Lingo, Inertia, CSRF, CORS, Vite or Mail, their latest releases are the ones that clear their per-request state in a worker (see [Leaf modules](#leaf-modules)).
 
 Then serve your app the way you always have:
 
@@ -164,7 +165,7 @@ Leaf does two things to keep them cheap:
 
 ## Leaf modules
 
-Several Leaf modules remember things about the current request on objects that now live across requests. On the `v5.x` branches these clear that state before every request:
+Several Leaf modules remember things about the current request on objects that now live across requests. Their latest releases clear that state before every request:
 
 | Module | What is reset between requests |
 | :-- | :-- |
