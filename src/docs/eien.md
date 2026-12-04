@@ -169,8 +169,16 @@ Several Leaf modules remember things about the current request on objects that n
 | Inertia | Props shared during a request and the history flags. Props shared while booting are kept. |
 | CSRF | Each request starts its own session and token |
 | Error pages | Breadcrumbs and request details on crash reports |
+| Database | A query that was built but never run. A transaction the request left open is rolled back as soon as the request ends. |
 
-The database, queue, cache, Redis, mail, file system and Vite modules have not been reviewed for worker mode yet. They may be fine, but test the paths you rely on before putting them behind Eien in production.
+The queue, cache, Redis, mail, file system and Vite modules have not been reviewed for worker mode yet. They may be fine, but test the paths you rely on before putting them behind Eien in production.
+
+### Database connections
+
+A worker keeps its database connection open between requests, which saves the cost of connecting every time. Two things follow from that, and Leaf handles both for Leaf Db and for models in Leaf MVC:
+
+- **A transaction has to end with its request.** If a request starts a transaction and finishes without committing it, Leaf rolls it back as soon as the response is sent, so the next request never runs inside it.
+- **Idle connections get closed by the database server.** When a query finds its connection gone, Leaf Db connects again and runs the query once more. A query inside a transaction is not retried, since the earlier work in that transaction is already lost, and you get the error instead.
 
 ## For module authors
 
@@ -185,6 +193,8 @@ if (\defined('LEAF_WORKER') && \LEAF_WORKER && \method_exists('Leaf\App', 'onWor
 ```
 
 The `method_exists` check keeps your package working on versions of Leaf that predate worker mode. `LEAF_WORKER` is `true` when the current process was started as a worker.
+
+If your package holds something the request must let go of straight away, like a lock or an open transaction, use `App::afterWorkerRequest()` instead. Leaf runs it right after the response is sent, without waiting for the next request to arrive.
 
 ## Performance
 
