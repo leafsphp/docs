@@ -52,9 +52,9 @@ const dismiss = () => {
 
 <template>
   <div ref="el" class="banner">
-    <a href="https://blog.leafphp.dev/posts/740k-installs" class="banner-link">
-      <span class="banner-full">810K+ installs. Look back on the journey with us</span>
-      <span class="banner-short">810K+ installs. Read the story</span>
+    <a href="https://blog.leafphp.dev/posts/leaf-december-catch-up" class="banner-link">
+      <span class="banner-full">Eien 5 is out. See everything new in Leaf</span>
+      <span class="banner-short">See what's new in Leaf</span>
       <span aria-hidden="true">→</span>
     </a>
 
