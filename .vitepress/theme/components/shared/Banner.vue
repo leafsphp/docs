@@ -86,6 +86,15 @@ html {
 .VPSidebar {
   top: var(--lf-top, var(--vp-layout-top-height, 0px)) !important;
 }
+/* on desktop the sidebar sits below the nav, not under it */
+@media (min-width: 960px) {
+  .VPSidebar {
+    top: calc(var(--lf-top, var(--vp-layout-top-height, 0px)) + var(--vp-nav-height)) !important;
+  }
+  .VPContent.has-sidebar::before {
+    top: calc(var(--lf-top, var(--vp-layout-top-height, 0px)) + var(--vp-nav-height)) !important;
+  }
+}
 .VPLocalNav {
   padding-top: var(--lf-top, var(--vp-layout-top-height, 0px)) !important;
 }
