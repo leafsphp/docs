@@ -7,7 +7,7 @@ const blogPosts = [
     title: "We've been busy: crafting the fastest way to build",
     excerpt: 'Our take on Agent Experience, the return of Eien, Leaf for Mac, PHP 8.6 support and the new leafphp.dev.',
     image: 'https://blog.leafphp.dev/fastest-way-to-build.jpg',
-    url: 'https://blog.leafphp.dev/posts/leaf-december-catch-up.html',
+    url: 'https://blog.leafphp.dev/posts/fastest-way-to-build.html',
   },
   {
     id: 5,
