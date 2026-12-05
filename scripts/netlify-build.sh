@@ -13,6 +13,10 @@ done
 cat "$LOG"
 kill $PID 2>/dev/null
 if grep -q "build complete" "$LOG" && [ -f .vitepress/dist/index.html ]; then
+  # Keep search engines out of the staging deploy only. The live branch must stay indexable.
+  if [ "$BRANCH" = "staging" ]; then
+    printf '\n/*\n  X-Robots-Tag: noindex, nofollow\n' >> .vitepress/dist/_headers
+  fi
   exit 0
 fi
 exit 1
