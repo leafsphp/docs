@@ -2297,3 +2297,15 @@ html.dark .VPLocalSearchBox mark {
   background: rgba(232, 117, 58, 0.14);
   color: #e8753a;
 }
+
+/* Tailwind's .container adds 2rem a side, and VitePress uses the same class
+   name for its nav and page wrappers. Below desktop that stacked on top of
+   VitePress's own 24px gutter, leaving phone text 56px from the edge. */
+@media (max-width: 959px) {
+  .VPNavBar .container,
+  .VPLocalNav .container,
+  .VPDoc .container {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
