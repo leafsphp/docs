@@ -67,6 +67,12 @@ If you are using Claude, Codex, or another assistant, you can ask it to scaffold
 
 Every feature scaffold ships in Blade, React, Vue, and Svelte variants. Leaf detects which one to use from your app's Inertia setup, so scaffolding in a React app generates React pages without any extra flags. To pick a variant yourself, pass `--scaffold react`, `--scaffold vue`, `--scaffold svelte`, or `--scaffold default` for Blade.
 
+Scaffolds keep files you already have. To replace them with fresh copies, add `--force`:
+
+```bash:no-line-numbers
+leaf scaffold:auth --force
+```
+
 ## Authentication
 
 Authentication with Leaf is powered by [Leaf Auth](/docs/auth/), which gives you login, registration, sessions, password hashing, user management, and route protection.
@@ -88,6 +94,10 @@ leaf scaffold:auth
   </div>
 </div>
 
+<img src="/images/scaffolds/auth-login.png" alt="The sign-in page from the auth scaffold" width="100%" class="my-6 rounded-lg border border-black/10 dark:border-white/10">
+
+<img src="/images/scaffolds/dashboard.png" alt="The dashboard from the auth scaffold, with the side navigation" width="100%" class="my-6 rounded-lg border border-black/10 dark:border-white/10">
+
 This is automatically done for you if you choose to install the application starter during installation.
 
 ## Landing Page
@@ -105,11 +115,13 @@ leaf scaffold:landing-page
     <span class="docs-path-description">A structured homepage layout with hero, feature and footer sections, styled with Tailwind in your frontend setup.</span>
   </div>
   <div class="docs-path-card docs-path-card--static">
-    <span class="docs-path-index">02 / Customize</span>
-    <strong class="docs-path-title">Leaf Zero components</strong>
-    <span class="docs-path-description">Sections are built from Leaf Zero components, so they are easy to restyle and rearrange.</span>
+    <span class="docs-path-index">02 / Pricing</span>
+    <strong class="docs-path-title">Pricing page</strong>
+    <span class="docs-path-description">A /pricing page with three sample plans and a monthly or yearly switch, sharing the homepage's navbar and footer.</span>
   </div>
 </div>
+
+<img src="/images/scaffolds/landing.png" alt="The landing page scaffold" width="100%" class="my-6 rounded-lg border border-black/10 dark:border-white/10">
 
 ## Billing Subscription
 
@@ -155,6 +167,8 @@ leaf scaffold:waitlist
   </div>
 </div>
 
+<img src="/images/scaffolds/waitlist.png" alt="The waitlist page scaffold" width="100%" class="my-6 rounded-lg border border-black/10 dark:border-white/10">
+
 ## Blog <Badge text="New" type="tip" />
 
 The blog scaffold gives you a markdown-powered blog: write posts as markdown files and Leaf renders them with your frontend setup.
@@ -175,6 +189,8 @@ leaf scaffold:blog
     <span class="docs-path-description">Blog index and post pages in your frontend setup, with controllers and routes for listing and reading posts.</span>
   </div>
 </div>
+
+<img src="/images/scaffolds/blog.png" alt="The blog index from the blog scaffold" width="100%" class="my-6 rounded-lg border border-black/10 dark:border-white/10">
 
 ## Contact form <Badge text="New" type="tip" />
 
@@ -197,6 +213,14 @@ leaf scaffold:contact
   </div>
 </div>
 
+<img src="/images/scaffolds/contact.png" alt="The corporate contact form from the contact scaffold" width="100%" class="my-6 rounded-lg border border-black/10 dark:border-white/10">
+
+For a sales-style form with first name, last name, job title and company fields, add `--corporate`:
+
+```bash:no-line-numbers
+leaf scaffold:contact --corporate
+```
+
 ## Legal pages <Badge text="New" type="tip" />
 
 Every product eventually needs them, and nobody enjoys writing them from a blank file.
@@ -214,9 +238,11 @@ leaf scaffold:legal
   <div class="docs-path-card docs-path-card--static">
     <span class="docs-path-index">02 / Editing</span>
     <strong class="docs-path-title">Your part</strong>
-    <span class="docs-path-description">The copy has clearly marked EDIT ME sections, so you (or your lawyer) only fill in the product-specific parts.</span>
+    <span class="docs-path-description">Each numbered section holds starter text that says what belongs there, so you (or your lawyer) only fill in the product-specific parts.</span>
   </div>
 </div>
+
+<img src="/images/scaffolds/legal.png" alt="The privacy policy page from the legal scaffold" width="100%" class="my-6 rounded-lg border border-black/10 dark:border-white/10">
 
 ## AI chat <Badge text="New" type="tip" />
 
