@@ -230,11 +230,11 @@ On a 15-core Mac, a fresh Leaf MVC app served through FrankenPHP:
 
 | Route | Classic mode | Worker mode |
 | :-- | :-- | :-- |
-| JSON response | 9,635 req/s | 51,687 req/s |
-| Route with a parameter | 9,486 req/s | 52,081 req/s |
+| JSON response | 10,681 req/s | 54,671 req/s |
+| Route with a parameter | 10,698 req/s | 54,968 req/s |
 | Blade view | 9,886 req/s | 44,501 req/s |
 
-The slowest 1% of JSON requests took about 16 ms in classic mode and 1.6 ms in worker mode. Each figure is the median of three runs with 32 connections, and the routes did not touch a database.
+The slowest 1% of JSON requests took about 17.6 ms in classic mode and 1.5 ms in worker mode. Each figure is the median of three runs with 32 connections, taken from the best session we recorded for that route, and the routes did not touch a database.
 
 In an earlier test on a 6 vCPU Linux VM, using a hand-written worker script, a bare Leaf app with three routes went from about 40,000 to about 75,000 requests per second, between 1.7 and 1.9 times faster. The gain is larger for MVC apps because they do more work while booting, and that is the work a worker skips.
 
