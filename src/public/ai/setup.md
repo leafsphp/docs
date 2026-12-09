@@ -81,7 +81,7 @@ cd my-app
 leaf serve
 ```
 
-The app is at http://localhost:5500. Use `leaf serve --port=8000` for another port. Start the server in the background so it does not block you, then request the page and check that it returns 200.
+The app is at `http://localhost:5500`. Use `leaf serve --port=8000` for another port. Start the server in the background so it does not block you, then request the page and check that it returns 200.
 
 ## 6. Before you write code
 
