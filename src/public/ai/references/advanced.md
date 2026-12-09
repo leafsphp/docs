@@ -359,6 +359,117 @@ $stripeSession = billing()->provider()->checkout->sessions->create([/* ... */]);
 
 ---
 
+## Shoply / Ecommerce (MVC Only)
+
+Shoply (`leafs/shop`) adds products, orders, customers and payments to a Leaf MVC app, with a built-in admin. The developer builds the storefront pages; Shoply runs everything behind them.
+
+```bash
+leaf install shop        # or: composer require leafs/shop
+php leaf shop:migrate    # creates the shop_ tables; run again after every package update
+```
+
+**Do not add routes, views or migrations for Shoply.** Leaf MVC mounts it automatically:
+
+| Part | Path | Notes |
+|---|---|---|
+| Admin | `/shop` | Pre-built, no frontend build step |
+| Storefront API | `/shop/storefront` | Public, called from the app's own pages |
+| Admin API | `/shop/api` | Used by the admin, behind the same guard |
+
+### Config (all optional)
+
+```php
+// config/shop.php
+return [
+    'path'     => '/shop',        // every URL above moves with this
+    'name'     => 'Makola Goods', // defaults to APP_NAME
+    'currency' => 'GHS',          // defaults to USD
+    'login'    => '/auth/login',  // where signed-out visitors are sent
+    'guard'    => fn () => auth()->user()?->is_admin === true,
+    'payments' => ['provider' => 'paystack'], // defaults to the billing default
+    'uploads'  => ['directory' => '/path/to/photos', 'url' => 'https://cdn.app.com/shop'],
+];
+```
+
+Without a `guard`, any signed-in user (Leaf Auth) can open the admin. With no auth installed, the admin only opens while `APP_DEBUG` is on. Always set a guard for apps with customer accounts.
+
+### Storefront API
+
+```js
+// list active products (newest first, with categories); ?category=Bags filters by category title
+const products = await fetch('/shop/storefront/products').then((r) => r.json());
+
+// one product (404 if archived or missing)
+const product = await fetch('/shop/storefront/products/3').then((r) => r.json());
+```
+
+Product fields: `id`, `name`, `description`, `price`, `images` (array of URLs), `variants` (array), `track_stock`, `stock`, `categories`.
+
+```js
+// checkout: places the order and opens a payment page (needs Leaf Billing)
+const response = await fetch('/shop/storefront/checkout', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    customer: { name: 'Ama Mensah', email: 'ama@example.com' }, // name + email or phone required
+    items: [{ product_id: 3, quantity: 1 }],
+    address: '12 Oxford Street, Osu',       // optional
+    notes: 'Leave at the gate',             // optional
+    return_url: 'https://app.com/thanks',   // optional
+  }),
+});
+
+const { order, token, url } = await response.json(); // 201
+window.location.href = url;
+```
+
+- Send only `product_id` and `quantity`. **Never send prices**: Shoply reads them from the database.
+- `422` = order refused, see `errors` (`customer`, `contact`, `items`). `502` = provider could not start the payment (order cancelled, stock restored). `503` = billing not installed.
+- After payment the customer lands on `return_url` with `?order=&token=&status=` (`paid` or `failed`).
+- `GET /shop/storefront/orders/{id}?token=...` returns the order for that page. No token, no order (404).
+- `POST /shop/storefront/orders` takes the same body without `return_url` and places a pending order with no payment page (pay on delivery).
+
+### Payments
+
+```bash
+leaf install billing stripe   # or: leaf install billing paystack
+```
+
+Provider keys go in `.env` as described under Billing. Point the provider's webhook at `/shop/storefront/webhook` so orders are marked paid even if the customer closes the tab.
+
+### Events
+
+Shoply sends no emails or texts. Register listeners in a file loaded on every request, such as `app/routes/index.php`:
+
+```php
+use Leaf\Shop\Events;
+
+Events::on('order.paid', function ($order) {
+    $customer = $order->customer;
+    // send the receipt
+});
+
+Events::on('order.shipped', function ($order, $update) {
+    // notify the customer
+});
+```
+
+Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `order.completed`, `order.cancelled`, `order.failed`, `product.created`, `product.updated`.
+
+### Models
+
+`Leaf\Shop\Models\Product`, `Category`, `Order`, `OrderItem`, `Customer`, `ShippingUpdate` are regular Leaf models on the app's own database:
+
+```php
+use Leaf\Shop\Models\Order;
+
+$orders = Order::with('customer')->where('status', 'paid')->latest()->get();
+```
+
+Order statuses: `pending`, `paid`, `completed`, `cancelled`, `failed`. A shipping update does not change the status. For products with `track_stock`, placing an order takes stock off and cancelling puts it back.
+
+---
+
 ## Internationalization / i18n: Lingo
 
 ```bash
