@@ -2,6 +2,8 @@
 
 Shoply is an ecommerce package for Leaf MVC. It adds products, orders, customers and payments to the app you already have, with a finished admin for whoever runs the store. You build the shop pages your customers see, and Shoply runs everything behind them.
 
+Shoply is based on [Selll](https://github.com/selllhq/selll), an online store platform built on Leaf and in development since 2025. Selll's product, order, customer and checkout code was carried over and repackaged, so any Leaf MVC app can install it as a package.
+
 ## Setting up
 
 Install the package, then create its tables:
