@@ -46,16 +46,16 @@ Run `php -v` again. Some distributions ship a PHP older than 8.2. If that is wha
 
 ```bash
 composer global require leafs/cli -W
-leaf --version
 ```
 
-If the shell says `leaf: command not found`, Composer's global bin folder is missing from PATH. Find it and add it for this session:
+Composer's global bin folder is often missing from PATH, so add it for this session before you call `leaf`:
 
 ```bash
 export PATH="$PATH:$(composer global config bin-dir --absolute)"
+leaf --version
 ```
 
-Tell the user to add the same line to their shell profile so `leaf` works in new terminals.
+Tell the user to add the same `export` line to their shell profile so `leaf` works in new terminals.
 
 ## 4. Create the app
 
@@ -71,6 +71,8 @@ leaf create my-app --mvc
 | A backend API with no pages | `--api` |
 | A single file to prototype in | `--lite` |
 | A command line tool | `--console` |
+
+The command takes about a minute and can stay silent until it finishes. Wait for it instead of running it again.
 
 Pick `--mvc` when the user has not said. Run the command without a terminal attached and it takes the defaults for every follow-up question: the application starter with sign-in, tests, and no Docker. Add `--docker` if the user asked for Docker.
 
