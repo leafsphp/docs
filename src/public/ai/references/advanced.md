@@ -442,7 +442,7 @@ Provider keys go in `.env` as described under Billing. Point the provider's webh
 Shoply sends no emails or texts. Register listeners in a file loaded on every request, such as `app/routes/index.php`:
 
 ```php
-use Shop\Events;
+use Leaf\Shop\Events;
 
 Events::on('order.paid', function ($order) {
     $customer = $order->customer;
@@ -458,10 +458,10 @@ Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `ord
 
 ### Models
 
-`Shop\Models\Product`, `Category`, `Order`, `OrderItem`, `Customer`, `ShippingUpdate` are regular Leaf models on the app's own database:
+`Leaf\Shop\Models\Product`, `Category`, `Order`, `OrderItem`, `Customer`, `ShippingUpdate` are regular Leaf models on the app's own database:
 
 ```php
-use Shop\Models\Order;
+use Leaf\Shop\Models\Order;
 
 $orders = Order::with('customer')->where('status', 'paid')->latest()->get();
 ```

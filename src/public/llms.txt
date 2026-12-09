@@ -687,11 +687,11 @@ fetch(`/shop/storefront/orders/${order}?token=${token}`); // show the customer t
 
 ```php
 // react to store events (Shoply sends no email itself), e.g. in app/routes/index.php
-\Shop\Events::on('order.paid', function ($order) { /* send receipt to $order->customer */ });
-\Shop\Events::on('order.shipped', function ($order, $update) { /* notify customer */ });
+\Leaf\Shop\Events::on('order.paid', function ($order) { /* send receipt to $order->customer */ });
+\Leaf\Shop\Events::on('order.shipped', function ($order, $update) { /* notify customer */ });
 
 // models are regular Leaf models on the app's database
-\Shop\Models\Order::with('customer')->where('status', 'paid')->latest()->get();
+\Leaf\Shop\Models\Order::with('customer')->where('status', 'paid')->latest()->get();
 ```
 
 Payments need Leaf Billing (`leaf install billing stripe` or `paystack`); point the provider webhook at `/shop/storefront/webhook`. `POST /shop/storefront/orders` places an order with no payment page. Order statuses: `pending`, `paid`, `completed`, `cancelled`, `failed`. Without a `guard`, any signed-in user can open the admin.

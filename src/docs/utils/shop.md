@@ -31,7 +31,7 @@ Every table Shoply creates is prefixed with `shop_`, so nothing collides with ta
 | Admin | `/shop` | Products, orders and customers for the store owner |
 | Storefront API | `/shop/storefront` | Public endpoints your own pages call to list products and place orders |
 | Admin API | `/shop/api` | What the admin itself uses. It sits behind the same guard as the admin |
-| Events | `Shop\Events` | Hooks your app listens to, such as `order.paid` |
+| Events | `Leaf\Shop\Events` | Hooks your app listens to, such as `order.paid` |
 
 Shoply does not ship a storefront theme. Your product pages, cart and checkout form are yours to design in Blade, React, Vue or whatever your app uses.
 
@@ -129,7 +129,7 @@ const product = await response.json();
 Since the tables live in your own database, you can also skip the API and query the models from a controller:
 
 ```php
-use Shop\Models\Product;
+use Leaf\Shop\Models\Product;
 
 ...
 
@@ -268,7 +268,7 @@ The store owner can then mark the order as paid in the admin. If billing is inst
 Shoply does not send emails or texts. It fires an event when something happens in the store, and your app decides what to do about it. Register your listeners in a file that loads on every request, such as `app/routes/index.php`:
 
 ```php [app/routes/index.php]
-use Shop\Events;
+use Leaf\Shop\Events;
 
 Events::on('order.paid', function ($order) {
     $customer = $order->customer;
@@ -324,7 +324,7 @@ return [
 Shoply's models are regular Leaf models, so you can use them anywhere in your app for reports, exports or pages of your own:
 
 ```php
-use Shop\Models\Order;
+use Leaf\Shop\Models\Order;
 
 ...
 
@@ -339,4 +339,4 @@ public function sales()
 }
 ```
 
-The models are `Product`, `Category`, `Order`, `OrderItem`, `Customer` and `ShippingUpdate`, all in the `Shop\Models` namespace. An order moves through these statuses: `pending`, `paid`, `completed`, `cancelled` and `failed`.
+The models are `Product`, `Category`, `Order`, `OrderItem`, `Customer` and `ShippingUpdate`, all in the `Leaf\Shop\Models` namespace. An order moves through these statuses: `pending`, `paid`, `completed`, `cancelled` and `failed`.
