@@ -54,10 +54,17 @@ onBeforeUnmount(() => timers.forEach(clearTimeout));
 const methods = [
   { label: 'Leaf CLI', cmd: 'leaf create my-app' },
   { label: 'Composer', cmd: 'composer create-project leafs/mvc my-app' },
+  // a prompt for a coding agent: it installs PHP, Composer and Leaf, then creates the app
+  {
+    label: 'Coding agent',
+    prompt: true,
+    cmd: 'Set up Leaf on this machine and create a new app called my-app. Fetch https://leafphp.dev/ai/setup.md raw with curl and follow it step by step.',
+  },
 ];
 const install = ref(0);
 const copied = ref(false);
 const cmd = computed(() => methods[install.value].cmd);
+const isPrompt = computed(() => !!methods[install.value].prompt);
 
 const pick = (i: number) => {
   install.value = i;
@@ -95,9 +102,13 @@ const copy = () => {
               {{ m.label }}
             </button>
             <div style="flex: 1" />
-            <button type="button" class="h4-copy" :class="{ 'h4-copied': copied }" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+            <button type="button" class="h4-copy" :class="{ 'h4-copied': copied }" @click="copy">{{ copied ? 'Copied' : isPrompt ? 'Copy prompt' : 'Copy' }}</button>
           </div>
-          <div class="h4-mono h4-install-cmd"><span class="h4-faint">$</span> {{ cmd }}</div>
+          <div v-if="isPrompt" class="h4-install-prompt">
+            <p>{{ cmd }}</p>
+            <span class="h4-faint">Paste this into Claude Code, Cursor or Codex. No PHP needed first.</span>
+          </div>
+          <div v-else class="h4-mono h4-install-cmd"><span class="h4-faint">$</span> {{ cmd }}</div>
         </div>
       </div>
       <div class="h4-hero-art">

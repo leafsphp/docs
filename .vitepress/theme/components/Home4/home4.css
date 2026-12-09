@@ -299,6 +299,20 @@
   overflow-x: auto;
   white-space: nowrap;
 }
+.lf .h4 .h4-install-prompt {
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.lf .h4 .h4-install-prompt p {
+  margin: 0;
+  color: var(--h4-ink);
+}
+.lf .h4 .h4-install-prompt span {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
 .lf .h4 .h4-hero-art {
   flex: 1 1 420px;
   min-width: 0;
