@@ -237,6 +237,7 @@ leaf install db        # Database
 leaf install mail      # Mailing
 leaf install cors      # CORS
 leaf install fs        # Filesystem (needed for file uploads in Basic apps)
+leaf install shop      # Shoply: ecommerce admin + storefront API (MVC only)
 ```
 
 Everything wires up automatically. No glue code.
@@ -259,7 +260,7 @@ Reference files ship with the framework at `vendor/leafs/mvc-core/ai/references/
 | CORS (config, options, MVC vs Lite) | `references/cors.md` |
 | MVC (controllers, models, schema files, services, libraries, globals) | `references/mvc.md` |
 | Views (Blade, BareUI, Inertia, Vite, Tailwind) | `references/views.md` |
-| Advanced (cache, storage, queues and scheduled jobs, billing, i18n, sitemap) | `references/advanced.md` |
+| Advanced (cache, storage, queues and scheduled jobs, billing, ecommerce with Shoply, i18n, sitemap) | `references/advanced.md` |
 | Mail, HTTP fetch client, HTTP cache | `references/mail-fetch-cache.md` |
 | Dates & time (tick(), timezones, formatting, diff) | `references/dates.md` |
 | Utilities (Anchor/XSS/SQL protection) | `references/utilities.md` |

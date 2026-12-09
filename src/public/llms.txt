@@ -655,6 +655,49 @@ $event->cancelSubscription();             // keeps grace period; pass false to r
 
 ---
 
+## Shoply (ecommerce, leafs/shop, MVC only)
+
+Products, orders, customers and payments with a built-in admin. Install with `leaf install shop`, then `php leaf shop:migrate` (re-run after updates). **Never add routes, views or migrations for it**: Leaf MVC mounts the admin at `/shop`, the public storefront API at `/shop/storefront` and the admin API at `/shop/api`. Tables are prefixed `shop_`.
+
+```php
+// config/shop.php (all optional)
+return [
+    'path' => '/shop',
+    'name' => 'Makola Goods',
+    'currency' => 'GHS',
+    'guard' => fn () => auth()->user()?->is_admin === true, // who may open the admin
+];
+```
+
+```js
+// storefront: the app's own pages call these
+fetch('/shop/storefront/products');               // active products; ?category=Bags to filter
+fetch('/shop/storefront/products/3');             // one product
+fetch('/shop/storefront/checkout', {              // places the order, returns { order, token, url }
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    customer: { name: 'Ama Mensah', email: 'ama@example.com' },
+    items: [{ product_id: 3, quantity: 1 }],      // never send prices, the server sets them
+    return_url: 'https://app.com/thanks',         // customer returns with ?order=&token=&status=
+  }),
+});
+fetch(`/shop/storefront/orders/${order}?token=${token}`); // show the customer their order
+```
+
+```php
+// react to store events (Shoply sends no email itself), e.g. in app/routes/index.php
+\Shop\Events::on('order.paid', function ($order) { /* send receipt to $order->customer */ });
+\Shop\Events::on('order.shipped', function ($order, $update) { /* notify customer */ });
+
+// models are regular Leaf models on the app's database
+\Shop\Models\Order::with('customer')->where('status', 'paid')->latest()->get();
+```
+
+Payments need Leaf Billing (`leaf install billing stripe` or `paystack`); point the provider webhook at `/shop/storefront/webhook`. `POST /shop/storefront/orders` places an order with no payment page. Order statuses: `pending`, `paid`, `completed`, `cancelled`, `failed`. Without a `guard`, any signed-in user can open the admin.
+
+---
+
 ## Dates (leafs/date — dayjs-style)
 
 ```php
@@ -753,6 +796,7 @@ leaf install sitemap
 leaf install queue       # MVC only
 leaf install stripe      # MVC only
 leaf install paystack    # MVC only
+leaf install shop        # MVC only, Shoply ecommerce
 ```
 
 **Everything wires up automatically. Never manually configure what `leaf install` handles.**
