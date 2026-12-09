@@ -136,6 +136,7 @@ const sidebar = [
       { text: '<i class="si si-clock"></i>HTTP Cache', link: '/docs/http/caching' },
       { text: '<i class="si si-mail"></i>Leaf Mail', link: '/docs/utils/mail/' },
       { text: '<i class="si si-card"></i>Leaf Billing', link: '/docs/utils/billing' },
+      { text: '<i class="si si-store"></i>Shoply <span class="badge new">Beta</span>', link: '/docs/utils/shop' },
       { text: '<i class="si si-archive"></i>Caching', link: '/docs/utils/cache' },
       { text: '<i class="si si-folder"></i>File System', link: '/docs/utils/fs' },
       { text: '<i class="si si-layers"></i>Queues/Jobs', link: '/docs/utils/queues' },
