@@ -111,7 +111,6 @@ Each product has these fields:
 | `description` | string or null | |
 | `price` | number | In the store currency |
 | `images` | array | URLs of the product photos |
-| `variants` | array | Options such as size or colour |
 | `track_stock` | boolean | Whether Shoply counts stock for this product |
 | `stock` | number | Units left, when stock is tracked |
 | `categories` | array | Each one has a `title` |
@@ -211,6 +210,19 @@ A successful call returns `201` with three values: `order` (the order id), `toke
 Your page only sends product ids and quantities. Shoply reads the price from the database, so a customer cannot change what they pay by editing the request.
 :::
 
+::: warning Apps with CSRF protection
+If your app has CSRF protection on, a `POST` to the storefront API from your own page needs the token, or it is refused with a `400`. Send it in an `X-CSRF-TOKEN` header:
+
+```js
+headers: {
+  'Content-Type': 'application/json',
+  'X-CSRF-TOKEN': token,
+},
+```
+
+On the server the token is `csrf()->token()`, which you can print into your page. Leaf also sets it in an `XSRF-TOKEN` cookie your JavaScript can read.
+:::
+
 ### When checkout fails
 
 | Status | Meaning |
@@ -246,7 +258,7 @@ A customer can pay and then close the tab before they get back to your site. To 
 https://yourapp.com/shop/storefront/webhook
 ```
 
-Shoply handles `checkout.session.completed` from Stripe and `charge.success` from Paystack.
+Shoply handles `checkout.session.completed` from Stripe and `charge.success` from Paystack. The webhook route is exempt from CSRF checks, so there is nothing to add to your CSRF config.
 
 ### Orders without online payment
 
