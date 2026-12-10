@@ -236,6 +236,17 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
                 <span>  report     Weekly numbers</span>
               </span>
             </a>
+            <a :href="byName('Shoply').url" target="_blank" rel="noopener" class="tn-card tn-card-warm">
+              <span class="tn-card-name"><img :src="byName('Shoply').logo" alt="" class="tn-logo" />Shoply</span>
+              <span class="tn-tag">{{ byName('Shoply').tagline }}</span>
+              <span class="tn-card-lede">A full online store, inside your Leaf app</span>
+              <span class="tn-card-cta" style="color: #b4501c">Open a shop →</span>
+              <span class="tn-card-demo tn-orders">
+                <span class="tn-mono" style="color: #8f867b; font-size: 12px">orders</span>
+                <span class="tn-order"><b>#1009</b><span>Ama Mensah</span><i class="tn-paid">Paid</i></span>
+                <span class="tn-order"><b>#1008</b><span>Kofi Boateng</span><i>Pending</i></span>
+              </span>
+            </a>
           </div>
         </div>
 
@@ -387,7 +398,7 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
 }
 .tn-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 .tn-card {
@@ -416,6 +427,10 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
   background-color: #f7fbf6;
   background-image: repeating-linear-gradient(45deg, rgba(35, 112, 74, 0.06) 0 1px, transparent 1px 22px),
     repeating-linear-gradient(-45deg, rgba(35, 112, 74, 0.06) 0 1px, transparent 1px 22px);
+}
+.tn-card-warm {
+  background-color: #fff4e8;
+  background-image: repeating-linear-gradient(0deg, rgba(180, 80, 28, 0.07) 0 1px, transparent 1px 22px);
 }
 .tn-card-dark {
   background: #14110e;
@@ -510,6 +525,37 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
 .tn-card-demo.tn-mono {
   gap: 2px;
 }
+.tn-order {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tn-order b {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: #8f867b;
+}
+.tn-order span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-order i {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f3efe9;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+  color: #6b6259;
+}
+.tn-order i.tn-paid {
+  background: #e3f3e8;
+  color: #23704a;
+}
 .tn-swatches {
   display: flex;
   gap: 8px;
@@ -529,9 +575,23 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
   transform: translateY(-4px);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1320px) {
+  .tn-card {
+    padding: 22px 20px 0;
+  }
   .tn-card-lede {
     font-size: 21px;
+  }
+  .tn-card-demo {
+    padding: 14px;
+  }
+}
+@media (max-width: 1180px) {
+  .tn-card-lede {
+    font-size: 18px;
+  }
+  .tn-mono {
+    font-size: 11.5px;
   }
   .tn-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -68,4 +68,12 @@ export const products: EcosystemProduct[] = [
     menuDescription: 'Simple, lightweight React alternative.',
     logo: 'https://docs.hana.leafphp.dev/favicon.png',
   },
+  {
+    name: 'Shoply',
+    url: 'https://shoply.leafphp.dev',
+    tagline: 'Ecommerce',
+    description: 'A full online store inside your Leaf app: products, orders, customers and payments, with the admin built in.',
+    menuDescription: 'An online store inside your Leaf app, admin included.',
+    logo: 'https://shoply.leafphp.dev/favicon.svg',
+  },
 ];
