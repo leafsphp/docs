@@ -694,7 +694,7 @@ fetch(`/shop/storefront/orders/${order}?token=${token}`); // show the customer t
 \Leaf\Shop\Models\Order::with('customer')->where('status', 'paid')->latest()->get();
 ```
 
-Payments need Leaf Billing (`leaf install billing stripe` or `paystack`); point the provider webhook at `/shop/storefront/webhook`. `POST /shop/storefront/orders` places an order with no payment page. Order statuses: `pending`, `paid`, `completed`, `cancelled`, `failed`. Without a `guard`, any signed-in user can open the admin.
+Payments need Leaf Billing (`leaf install billing stripe` or `paystack`); point the provider webhook at `/shop/storefront/webhook`. `POST /shop/storefront/orders` places an order with no payment page. Order statuses: `pending`, `paid`, `completed`, `cancelled`, `failed`. Always set a `guard`: without one the admin is locked for everyone (403), except in debug mode where it opens with a warning.
 
 ---
 

@@ -391,7 +391,7 @@ return [
 ];
 ```
 
-Without a `guard`, any signed-in user (Leaf Auth) can open the admin. With no auth installed, the admin only opens while `APP_DEBUG` is on. Always set a guard for apps with customer accounts.
+**Always add a `guard`.** Without one the admin is locked for everyone (the page says so and the admin API returns `403`). The only exception is debug mode (`APP_DEBUG` on), where it opens for local setup and shows a warning. A visitor the guard turns away is redirected to `login`, and the admin API returns `401`. The storefront API is always public.
 
 ### Storefront API
 
