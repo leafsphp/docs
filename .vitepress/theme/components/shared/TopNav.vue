@@ -223,19 +223,6 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
                 <span class="tn-swatches"><i style="background: #120e0b" /><i style="background: #e8753a" /><i style="background: #f5b731" /><i style="background: #fbf8f3; box-shadow: inset 0 0 0 1px #ece6de" /></span>
               </span>
             </a>
-            <a :href="byName('Seedling').url" target="_blank" rel="noopener" class="tn-card tn-card-dark">
-              <span aria-hidden="true" class="tn-card-glow" />
-              <span class="tn-card-name tn-mono" style="text-transform: uppercase; letter-spacing: 0.04em"><img :src="byName('Seedling').logo" alt="" class="tn-logo" />Seedling</span>
-              <span class="tn-tag">{{ byName('Seedling').tagline }}</span>
-              <span class="tn-card-lede">Command-line tools with the same Leaf feel</span>
-              <span class="tn-card-cta" style="color: #f5b731">Build a CLI →</span>
-              <span class="tn-card-demo tn-mono" style="background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.09); color: #e8e6e3">
-                <span style="color: #8f867b">$ my-cli list</span>
-                <span>  greet      Say hello</span>
-                <span>  deploy     Ship the app</span>
-                <span>  report     Weekly numbers</span>
-              </span>
-            </a>
             <a :href="byName('Shoply').url" target="_blank" rel="noopener" class="tn-card tn-card-warm">
               <span class="tn-card-name"><img :src="byName('Shoply').logo" alt="" class="tn-logo" />Shoply</span>
               <span class="tn-tag">{{ byName('Shoply').tagline }}</span>
@@ -398,7 +385,7 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
 }
 .tn-cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .tn-card {
@@ -575,23 +562,9 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
   transform: translateY(-4px);
 }
 
-@media (max-width: 1320px) {
-  .tn-card {
-    padding: 22px 20px 0;
-  }
-  .tn-card-lede {
-    font-size: 21px;
-  }
-  .tn-card-demo {
-    padding: 14px;
-  }
-}
 @media (max-width: 1180px) {
   .tn-card-lede {
-    font-size: 18px;
-  }
-  .tn-mono {
-    font-size: 11.5px;
+    font-size: 21px;
   }
   .tn-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
