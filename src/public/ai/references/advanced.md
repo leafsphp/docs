@@ -403,7 +403,7 @@ const products = await fetch('/shop/storefront/products').then((r) => r.json());
 const product = await fetch('/shop/storefront/products/3').then((r) => r.json());
 ```
 
-Product fields: `id`, `name`, `description`, `price`, `images` (array of URLs), `variants` (array), `track_stock`, `stock`, `categories`.
+Product fields: `id`, `name`, `description`, `price`, `images` (array of URLs), `track_stock`, `stock`, `categories`.
 
 ```js
 // checkout: places the order and opens a payment page (needs Leaf Billing)
@@ -424,6 +424,7 @@ window.location.href = url;
 ```
 
 - Send only `product_id` and `quantity`. **Never send prices**: Shoply reads them from the database.
+- If the app has CSRF protection on, storefront `POST`s need the token in an `X-CSRF-TOKEN` header (`csrf()->token()` in Blade, or the `XSRF-TOKEN` cookie), or they return `400`. The webhook route is exempt automatically.
 - `422` = order refused, see `errors` (`customer`, `contact`, `items`). `502` = provider could not start the payment (order cancelled, stock restored). `503` = billing not installed.
 - After payment the customer lands on `return_url` with `?order=&token=&status=` (`paid` or `failed`).
 - `GET /shop/storefront/orders/{id}?token=...` returns the order for that page. No token, no order (404).
