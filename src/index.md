@@ -36,6 +36,10 @@ head:
   - - link
     - rel: preload
       as: image
+      href: /showcase/shoply.jpg
+  - - link
+    - rel: preload
+      as: image
       href: /showcase/surveyr-submissions.jpg
   - - link
     - rel: preload
