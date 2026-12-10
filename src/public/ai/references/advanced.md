@@ -375,6 +375,9 @@ php leaf shop:migrate    # creates the shop_ tables; run again after every packa
 | Admin | `/shop` | Pre-built, no frontend build step |
 | Storefront API | `/shop/storefront` | Public, called from the app's own pages |
 | Admin API | `/shop/api` | Used by the admin, behind the same guard |
+| Hosted pages | `/shop/pay/{token}`, `/shop/invoice/{token}` | Public pages for payment links and invoices |
+
+An app on `0.1` needs `composer require leafs/shop:^0.2` to update (Composer treats `0.2` as breaking), then `php leaf shop:migrate`.
 
 ### Config (all optional)
 
@@ -388,6 +391,9 @@ return [
     'guard'    => fn () => auth()->user()?->is_admin === true,
     'payments' => ['provider' => 'paystack'], // defaults to the billing default
     'uploads'  => ['directory' => '/path/to/photos', 'url' => 'https://cdn.app.com/shop'],
+    'notifications' => ['admin' => 'orders@store.com'], // see Emails
+    'webhooks' => [['url' => 'https://example.com/hook', 'secret' => _env('SHOPLY_WEBHOOK_SECRET')]], // see Outgoing webhooks
+    'invoice_prefix' => 'INV-',
 ];
 ```
 
@@ -403,7 +409,7 @@ const products = await fetch('/shop/storefront/products').then((r) => r.json());
 const product = await fetch('/shop/storefront/products/3').then((r) => r.json());
 ```
 
-Product fields: `id`, `name`, `description`, `price`, `images` (array of URLs), `track_stock`, `stock`, `categories`.
+Product fields: `id`, `name`, `sku`, `barcode`, `description`, `price`, `images` (array of URLs), `track_stock`, `stock`, `categories`.
 
 ```js
 // checkout: places the order and opens a payment page (needs Leaf Billing)
@@ -438,16 +444,51 @@ leaf install billing stripe   # or: leaf install billing paystack
 
 Provider keys go in `.env` as described under Billing. Point the provider's webhook at `/shop/storefront/webhook` so orders are marked paid even if the customer closes the tab.
 
+### Built into the admin (0.2+)
+
+These are finished screens. **Do not rebuild them**; point the store owner at the admin.
+
+- **Point of sale**: scan a barcode or type a SKU, then pick cash, card terminal or transfer. Sales are orders with `source = pos` under one "Walk-in customer". From code: `GET /shop/api/pos/lookup?code=`, `POST /shop/api/pos/sale` with `items`, then `POST /shop/api/orders/{id}/paid` with `method` (`cash`, `terminal`, `transfer`, `other`).
+- **SKUs and barcodes**: optional, unique `sku` and `barcode` on each product.
+- **Payment links**: a hosted page at `/shop/pay/{token}` for a fixed amount or a product. Paying creates an order with `source = payment_link`. Needs Leaf Billing. Admin API: `GET/POST /shop/api/payment-links`.
+- **Invoices**: for an order or ad hoc, numbered `INV-0001`, hosted and printable at `/shop/invoice/{token}`. Admin API: `POST /shop/api/invoices` with `order_id`, or with `customer_name` and `items` (`name`, `quantity`, `amount`); `POST /shop/api/invoices/{id}/paid`.
+- **Shopify import**: Products, then Import from Shopify, takes a Shopify products CSV. It updates products that match by SKU (or by name when there is no SKU), including their stock. From code: `POST /shop/api/import/shopify` with a `file` upload and `dry_run=1` to preview.
+
+### Emails
+
+With Leaf Mail installed (`leaf install mail`), Shoply emails the customer on `order.paid`, `order.shipped` and `order.cancelled`. **Do not write listeners that send these same emails**, or customers get two.
+
+```php
+// config/shop.php
+return [
+    'notifications' => [
+        'enabled' => true,                  // default: on when leafs/mail is installed; false turns emails off
+        'admin' => 'orders@store.com',      // also email the owner on every paid order
+        'events' => ['order.paid', 'order.shipped', 'order.cancelled'],
+        'templates' => [
+            'order.paid' => function ($order) {
+                return ["Thanks for order #{$order->id}", '<p>We will pack it today.</p>']; // [subject, html]
+            },
+        ],
+        'transport' => function (array $mail) { /* subject, body, recipientEmail, recipientName */ },
+    ],
+];
+```
+
+### Outgoing webhooks
+
+Every event is also posted as JSON to each endpoint under `webhooks` (`url`, `secret`, optional `events` such as `['order.*']`). Body: `{ id, event, created_at, data }`. Headers: `X-Shoply-Event`, `X-Shoply-Delivery`, `X-Shoply-Signature: t=<unix>,v1=<hmac sha256 of "<t>.<body>">`. Verify with `\Leaf\Shop\Webhooks::verify($body, $signatureHeader, $secret)`. Failed deliveries are retried by `php leaf shop:webhooks:retry` (schedule it).
+
 ### Events
 
-Shoply sends no emails or texts. Register listeners in a file loaded on every request, such as `app/routes/index.php`:
+Register listeners in a file loaded on every request, such as `app/routes/index.php`:
 
 ```php
 use Leaf\Shop\Events;
 
 Events::on('order.paid', function ($order) {
     $customer = $order->customer;
-    // send the receipt
+    // anything beyond the built-in email, such as a text message
 });
 
 Events::on('order.shipped', function ($order, $update) {
@@ -455,11 +496,11 @@ Events::on('order.shipped', function ($order, $update) {
 });
 ```
 
-Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `order.completed`, `order.cancelled`, `order.failed`, `product.created`, `product.updated`.
+Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `order.completed`, `order.cancelled`, `order.failed`, `product.created`, `product.updated`, `payment_link.created`, `invoice.created`, `invoice.paid`.
 
 ### Models
 
-`Leaf\Shop\Models\Product`, `Category`, `Order`, `OrderItem`, `Customer`, `ShippingUpdate` are regular Leaf models on the app's own database:
+`Leaf\Shop\Models\Product`, `Category`, `Order`, `OrderItem`, `Customer`, `ShippingUpdate`, `PaymentLink`, `Invoice`, `WebhookDelivery` are regular Leaf models on the app's own database:
 
 ```php
 use Leaf\Shop\Models\Order;
@@ -467,7 +508,7 @@ use Leaf\Shop\Models\Order;
 $orders = Order::with('customer')->where('status', 'paid')->latest()->get();
 ```
 
-Order statuses: `pending`, `paid`, `completed`, `cancelled`, `failed`. A shipping update does not change the status. For products with `track_stock`, placing an order takes stock off and cancelling puts it back.
+Order statuses: `pending`, `paid`, `completed`, `cancelled`, `failed`. Order `source`: `storefront`, `admin`, `pos`, `payment_link`. A shipping update does not change the status. For products with `track_stock`, placing an order takes stock off and cancelling puts it back.
 
 ---
 
