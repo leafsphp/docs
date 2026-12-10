@@ -57,7 +57,7 @@ return [
 | `path` | `/shop` | Where the admin and both APIs are mounted |
 | `name` | Your `APP_NAME` | The store name shown in the admin |
 | `currency` | `USD` | The currency orders are placed in |
-| `guard` | `null` | A callable that decides who may open the admin |
+| `guard` | `null` | A callable that decides who may open the admin. The admin is locked without one |
 | `login` | `/auth/login` | Where a signed-out visitor is sent |
 | `payments` | `[]` | Set `provider` here to pick a billing provider for the store |
 | `uploads` | `[]` | Set `directory` and `url` to change where product photos are stored |
@@ -82,13 +82,15 @@ return [
 ];
 ```
 
-Without a guard, Shoply falls back to these rules:
+The admin is locked until you set a guard:
 
-- If [Leaf Auth](/docs/auth/) is installed, any signed-in user can open the admin.
-- If your app has no auth at all, the admin only opens while `APP_DEBUG` is on.
+- Without a guard, nobody can open the admin, signed in or not. The page explains how to add one, and the admin API answers `403`.
+- With a guard, a visitor it turns away is sent to your `login` page, and the admin API answers `401`.
 
-::: warning Set a guard before you go live
-The default lets every signed-in user manage the store. That is fine for an app where you are the only user, but a shop with customer accounts needs a guard.
+The storefront API is public either way, since your shop pages need it.
+
+::: warning Debug mode opens the admin
+While `APP_DEBUG` is on and no guard is set, the admin opens for anyone so you can set up a new install locally. It shows a warning while it is in that state. Set a guard, and turn debug off, before you go live.
 :::
 
 ## Showing products
