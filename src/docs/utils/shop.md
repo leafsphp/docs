@@ -26,14 +26,25 @@ That is the whole setup. Leaf MVC finds the package and mounts it, so there are 
 
 Every table Shoply creates is prefixed with `shop_`, so nothing collides with tables your app already has. After you update the package, run `php leaf shop:migrate` again to bring the tables up to date. Your existing rows are kept.
 
+::: tip Updating from 0.1 or 0.2
+Composer treats each `0.x` as a breaking release, so an app on an older version will not pick up `0.3` with `composer update`. Ask for it by version, then migrate:
+
+```bash:no-line-numbers
+composer require leafs/shop:^0.3
+php leaf shop:migrate
+```
+
+:::
+
 ## What you get
 
 | Part | Where | What it is for |
 | --- | --- | --- |
-| Admin | `/shop` | Products, orders and customers for the store owner |
+| Admin | `/shop` | Products, stock, orders, customers, invoices, payment links, a point of sale and a team screen |
 | Storefront API | `/shop/storefront` | Public endpoints your own pages call to list products and place orders |
 | Admin API | `/shop/api` | What the admin itself uses. It sits behind the same guard as the admin |
 | Events | `Leaf\Shop\Events` | Hooks your app listens to, such as `order.paid` |
+| Hosted pages | `/shop/pay/{token}` and `/shop/invoice/{token}` | Pages you send to a customer to pay a link or read an invoice |
 
 Shoply does not ship a storefront theme. Your product pages, cart and checkout form are yours to design in Blade, React, Vue or whatever your app uses.
 
@@ -59,8 +70,12 @@ return [
 | `currency` | `USD` | The currency orders are placed in |
 | `guard` | `null` | A callable that decides who may open the admin. The admin is locked without one |
 | `login` | `/auth/login` | Where a signed-out visitor is sent |
+| `user` | Leaf Auth | A callable that returns the id of the signed-in person. See [Staff and roles](#staff-and-roles) |
 | `payments` | `[]` | Set `provider` here to pick a billing provider for the store |
 | `uploads` | `[]` | Set `directory` and `url` to change where product photos are stored |
+| `notifications` | `[]` | Controls the emails Shoply sends. See [Email notifications](#email-notifications) |
+| `webhooks` | `[]` | Endpoints that receive every store event. See [Sending webhooks](#sending-webhooks) |
+| `invoice_prefix` | `INV-` | What invoice numbers start with |
 
 :::
 
@@ -93,6 +108,71 @@ The storefront API is public either way, since your shop pages need it.
 While `APP_DEBUG` is on and no guard is set, the admin opens for anyone so you can set up a new install locally. It shows a warning while it is in that state. Set a guard, and turn debug off, before you go live.
 :::
 
+## Staff and roles
+
+The guard decides who gets into the admin. Roles decide what each person can do once they are in. Open Team in the admin to add your staff and give each of them a role.
+
+A role is a set of permissions:
+
+| Permission | Lets them |
+| --- | --- |
+| `products.read` | See products and categories |
+| `products.write` | Create, edit, archive and import products |
+| `inventory.adjust` | Change stock levels |
+| `orders.read` | See orders, customers and payment links |
+| `orders.write` | Create orders, take payment, ship and complete them |
+| `pos.sell` | Use the point of sale, take payment for counter sales and void unpaid ones |
+| `refunds` | Cancel an order that was already paid |
+| `finance.read` | See invoices and revenue |
+| `settings` | Change store settings |
+| `staff.manage` | Manage staff and roles |
+| `webhooks` | Manage outgoing webhooks |
+
+Shoply creates five roles for you. You can edit all of them except owner, or make your own.
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything |
+| Manager | Everything except managing staff and roles |
+| Cashier | See products and orders, and sell at the counter |
+| Inventory | Manage products and change stock |
+| Finance | See orders, invoices and revenue |
+
+Each person on the team is matched by the `user_id` your app's sign-in gives them. Shoply reads it from Leaf Auth. If your app signs people in another way, tell Shoply who is signed in with the `user` setting:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'user' => function () {
+        return session()->get('admin_id');
+    },
+];
+```
+
+The function returns the person's id, or an array with `id`, `name` and `email`.
+
+A few rules keep the team from locking itself out:
+
+- A store with no staff treats everyone the guard lets in as an owner, so updating changes nothing until you add your team.
+- The first time you add someone, Shoply also adds you as an owner. If it cannot tell who you are, the first person you add has to be an owner.
+- Once the team has people on it, a signed-in person who is not on the team gets a `403`.
+- The store always keeps at least one owner, and a role that still has people on it cannot be deleted.
+
+Every admin route checks the role on the server and answers `403` when it does not allow the request. The admin also hides the pages and buttons a role cannot use.
+
+::: warning Your guard still comes first
+A cashier has to get past the guard before their role counts. If your guard only lets in `is_admin` users, widen it to everyone who works in the store, and let roles do the rest.
+:::
+
+To check a permission in your own code:
+
+```php
+use Leaf\Shop\Permissions;
+
+$canRefund = Permissions::can('refunds');
+```
+
 ## Showing products
 
 Your pages read products from the storefront API. It returns every active product, newest first, with its categories:
@@ -108,6 +188,8 @@ Each product has these fields:
 | --- | --- | --- |
 | `id` | number | |
 | `name` | string | |
+| `sku` | string or null | Your own code for the product |
+| `barcode` | string or null | The code printed on the product |
 | `description` | string or null | |
 | `price` | number | In the store currency |
 | `images` | array | URLs of the product photos |
@@ -279,9 +361,117 @@ const order = await response.json();
 
 The store owner can then mark the order as paid in the admin. If billing is installed, a pending order also has a payment link in the admin that can be copied and sent to the customer.
 
+## SKUs and barcodes
+
+Every product can carry a `sku` and a `barcode`, set on the product's page in the admin. Both are optional and unique: saving a second product with the same value is refused with a field error. The product search in the admin matches the name, the SKU and the barcode.
+
+## Point of sale
+
+Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with a USB or Bluetooth scanner, or type a SKU and press Enter. Each scan adds one to the cart. In browsers that support `BarcodeDetector`, a Scan with camera button also appears.
+
+When the cart is right, choose how the customer paid: cash, card terminal or transfer. Shoply cannot see your till or terminal, so it never marks a counter sale as paid on its own. Picking the method is what records the payment and fires `order.paid`.
+
+- A sale does not need a customer. It is filed under a single Walk-in customer, and the order's `source` is `pos`.
+- Stock is checked the same way as online checkout, so you cannot sell more than you have.
+- The method is saved on the order as `payment_provider`: `cash`, `terminal` or `transfer`.
+
+## Payment links
+
+A payment link is a page you can send by message or print on a card, for a deposit, a custom job or a single product. Make one under Payment links in the admin, choose a fixed amount or a product with a quantity, and copy the link.
+
+The customer opens `/shop/pay/{token}`, enters a name and email, and is sent to your billing provider's payment page. Paying records an ordinary order with `source` set to `payment_link`, so stock, events and the Orders screen treat it like any other sale.
+
+- A link can be paused and reopened. A single-use link closes itself after its first payment.
+- A link for a product follows the product's current price. A link for an amount keeps that amount.
+- Links need [Leaf Billing](#taking-payments), the same as checkout. Without it, the page says online payment is not set up.
+- The page's own `POST` is exempt from CSRF checks, like the payment webhook.
+
+## Invoices
+
+Open an order and press Invoice to issue one, or use Invoices in the admin to write one for a job that has no order. Each invoice gets a number, such as `INV-0001`, and a page at `/shop/invoice/{token}` that you can send to the customer. The page prints cleanly, so Print, then Save as PDF in the browser gives a PDF copy.
+
+An invoice is a snapshot. Its lines and total are copied when it is issued, so changing a product's price later does not rewrite an invoice the customer already has. Asking for the invoice of the same order again returns the one that exists.
+
+- When an order is paid, its invoice is marked as paid too. An invoice without an order is marked as paid by hand.
+- If the invoice belongs to an unpaid order and billing is installed, the page shows a Pay online button.
+- To change the start of the number, set `invoice_prefix` in your config.
+
+## Email notifications
+
+Shoply emails the customer when their order is paid, shipped or cancelled. Each email lists the items and the total. Install [Leaf Mail](/docs/utils/mail/) and set it up as you would for any Leaf app, and the emails start on their own:
+
+```bash:no-line-numbers
+leaf install mail
+```
+
+Counter sales filed under the Walk-in customer have no email address, so nothing is sent for them.
+
+To also get an email yourself every time an order is paid, add your address:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'notifications' => [
+        'admin' => 'orders@yourstore.com',
+    ],
+];
+```
+
+::: details All notification options
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `enabled` | On when Leaf Mail is installed | Set to `false` to send no emails |
+| `admin` | None | An address that is told about every paid order |
+| `events` | All three | Which of `order.paid`, `order.shipped` and `order.cancelled` send an email |
+| `templates` | Shoply's own | Your own subject and HTML for an event |
+| `transport` | Leaf Mail | A function that sends each email through something else |
+
+:::
+
+To write an email yourself, add a template for its event. It receives the order and returns the subject and the HTML:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'notifications' => [
+        'templates' => [
+            'order.paid' => function ($order) {
+                $subject = "Thanks for order #{$order->id}";
+                $html = '<p>We will pack it today.</p>';
+
+                return [$subject, $html];
+            },
+        ],
+    ],
+];
+```
+
+A template for `order.shipped` also receives the shipping update as its second argument. A mail server that is down never fails the order: the error is kept in `Leaf\Shop\Notifications::$errors` instead.
+
+::: warning Emails are on by default
+If your app already has Leaf Mail installed, updating to Shoply 0.2 starts these emails. Set `'enabled' => false` if you send your own.
+:::
+
+## Importing from Shopify
+
+In Shopify, open Products, choose Export and download the products CSV. In the Shoply admin, open Products, press Import from Shopify, choose the file and press Preview to see what will happen. Then press Import.
+
+Shoply reads the title, description, type (as the category), SKU, barcode, price, inventory quantity, shipping flag, images and status. Draft and archived products come in archived.
+
+- Shoply has no product variants. Shopify writes one row per variant, so only the first variant of each product is imported, and the report says how many were skipped.
+- Images are kept as the URLs Shopify gave. They are not downloaded, so keep the Shopify files available until you upload your own.
+- If a SKU or barcode already belongs to a different product, the product is imported with that field left empty and the report says so.
+
+::: warning Importing updates products that match
+A row updates the product with the same SKU, or the same name when the row has no SKU. Its name, price, status and stock are replaced with what is in the file, so run Preview first if your store already has products, and expect a second import to reset stock to the file's numbers.
+:::
+
 ## Reacting to orders
 
-Shoply does not send emails or texts. It fires an event when something happens in the store, and your app decides what to do about it. Register your listeners in a file that loads on every request, such as `app/routes/index.php`:
+Shoply fires an event when something happens in the store, so your app can do more than the built-in emails: send a text, update a spreadsheet, start a delivery. Register your listeners in a file that loads on every request, such as `app/routes/index.php`:
 
 ```php [app/routes/index.php]
 use Leaf\Shop\Events;
@@ -289,7 +479,7 @@ use Leaf\Shop\Events;
 Events::on('order.paid', function ($order) {
     $customer = $order->customer;
 
-    // email the receipt to $customer->email
+    // text a thank-you to $customer->phone
 });
 
 Events::on('order.shipped', function ($order, $update) {
@@ -309,6 +499,82 @@ These are the events Shoply fires:
 | `order.failed` | A payment could not be started or did not go through | `$order` |
 | `product.created` | A product is added | `$product` |
 | `product.updated` | A product is edited | `$product` |
+| `payment_link.created` | A payment link is made | `$link` |
+| `invoice.created` | An invoice is issued | `$invoice` |
+| `invoice.paid` | An invoice is marked as paid | `$invoice` |
+| `inventory.adjusted` | A tracked product's stock changes | `$adjustment`, `$product` |
+
+## Sending webhooks
+
+Every event above can also be posted to another system, such as an accounting tool or your own service. List the endpoints in your config:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'webhooks' => [
+        [
+            'url' => 'https://example.com/hooks/shoply',
+            'secret' => _env('SHOPLY_WEBHOOK_SECRET'),
+            'events' => ['order.*', 'product.created'],
+        ],
+    ],
+];
+```
+
+Leave `events` out to receive every event. `order.*` matches every order event.
+
+Each delivery is a JSON `POST`:
+
+```json
+{
+  "id": "6c1f0f0e-...",
+  "event": "order.paid",
+  "created_at": "2026-12-10T09:00:00+00:00",
+  "data": {
+    "order": { "id": 12, "total": 49.5, "status": "paid", "items": [] }
+  }
+}
+```
+
+`order.shipped` also carries `data.shipping_update`. Your endpoint should answer with a `2xx` status within 5 seconds.
+
+| Header | What it holds |
+| --- | --- |
+| `X-Shoply-Event` | The event name |
+| `X-Shoply-Delivery` | A unique id that stays the same across retries, so you can ignore repeats |
+| `X-Shoply-Signature` | `t=<unix time>,v1=<signature>`. The signature is the hex HMAC-SHA256 of `<t>.<raw body>` with your secret |
+
+If the receiving app is a Leaf app with Shoply installed, it can check the signature in one call:
+
+```php
+use Leaf\Shop\Webhooks;
+
+...
+
+public function receive()
+{
+    $body = file_get_contents('php://input');
+    $signature = request()->headers('X-Shoply-Signature') ?? '';
+    $secret = _env('SHOPLY_WEBHOOK_SECRET');
+
+    if (!Webhooks::verify($body, $signature, $secret)) {
+        return response()->json(['error' => 'Bad signature'], 401);
+    }
+
+    return response()->json(['received' => true]);
+}
+```
+
+A signature older than five minutes is refused, so a captured request cannot be replayed.
+
+Every delivery is logged in the `shop_webhook_deliveries` table. A failed one is tried again when you run the retry command, up to 5 attempts in total, so add it to your scheduler:
+
+```bash:no-line-numbers
+php leaf shop:webhooks:retry
+```
+
+An endpoint that is down never blocks the order or product action that triggered it. Webhooks are sent during the request, so a slow endpoint can add up to 5 seconds to it.
 
 ## Stock
 
@@ -319,6 +585,50 @@ Stock tracking is a per-product choice, set on the product's page in the admin. 
 - An order for more than what is left is refused with a `422`.
 
 Products that do not track stock can always be ordered.
+
+### Inventory history
+
+Every change to a tracked product's stock is written to a ledger, so you can always see how a number got to where it is. Each row has the date, what happened, who did it and the quantities afterwards.
+
+Shoply keeps three numbers for a product:
+
+- **Available** is what can still be sold. This is the product's `stock`.
+- **Committed** is held by orders that are placed but not completed yet.
+- **On hand** is what is physically in the store: available plus committed.
+
+| Activity | Committed | Available | On hand |
+| --- | --- | --- | --- |
+| Order created | +n | -n | |
+| Order completed | -n | | -n |
+| Order cancelled | -n | +n | |
+| Point of sale sale | | -n | -n |
+| Restock or correction | | +n or -n | +n or -n |
+| Shopify import | | set to the file's quantity | follows |
+
+Orders, counter sales and imports write their own rows. To change stock by hand, open the product and press Adjust, then enter the change and a reason. Use a minus to remove stock. This needs the `inventory.adjust` permission. The product's history sits under the form, and Inventory adjustments in the admin lists every change with filters for product, type, person and date.
+
+To move stock from your own code, go through the `Inventory` service so the change lands in the ledger:
+
+```php
+use Leaf\Shop\Models\Product;
+use Leaf\Shop\Services\Inventory;
+
+$product = Product::find(3);
+$change = ['available' => 10];
+$details = ['note' => 'Supplier delivery'];
+
+Inventory::record($product, 'manual_restock', $change, $details);
+```
+
+Each row also fires an `inventory.adjusted` event with the adjustment and the product.
+
+::: warning Do not write to `stock` directly
+A direct `$product->stock = 5` skips the ledger, and the history stops matching the number. Use `Inventory::record()` for a change, or `Inventory::set($product, 5)` to move a product to an exact quantity.
+:::
+
+::: tip Updating a store with open orders
+The first `php leaf shop:migrate` after updating counts the stock held by open orders as committed. Stock you already had counts as available, with no history from before the update.
+:::
 
 ## Product photos
 
@@ -355,4 +665,4 @@ public function sales()
 }
 ```
 
-The models are `Product`, `Category`, `Order`, `OrderItem`, `Customer` and `ShippingUpdate`, all in the `Leaf\Shop\Models` namespace. An order moves through these statuses: `pending`, `paid`, `completed`, `cancelled` and `failed`.
+The models are `Product`, `Category`, `Order`, `OrderItem`, `Customer`, `ShippingUpdate`, `PaymentLink`, `Invoice` and `WebhookDelivery`, all in the `Leaf\Shop\Models` namespace. An order's `source` says where it came from: `storefront`, `admin`, `pos` or `payment_link`. An order moves through these statuses: `pending`, `paid`, `completed`, `cancelled` and `failed`.

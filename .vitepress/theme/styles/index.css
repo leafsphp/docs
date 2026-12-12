@@ -1815,6 +1815,25 @@ html.dark ::-webkit-scrollbar-thumb {
   border-radius: 0 0 var(--leaf-r) var(--leaf-r) !important;
 }
 
+/* titled code blocks: the filename bar carries the top corners and lines
+   up with the block under it at every width (VitePress bleeds the bar to
+   the screen edges on phones, while our blocks stay inset) */
+.vp-doc .vp-code-block-title-bar {
+  margin: 26px 0 0 !important;
+  border-radius: var(--leaf-r) var(--leaf-r) 0 0 !important;
+}
+.vp-doc .vp-code-block-title div[class*='language-'] {
+  margin-top: 0 !important;
+  border-top: 0;
+  border-radius: 0 0 var(--leaf-r) var(--leaf-r) !important;
+}
+
+/* same for code group tabs on phones */
+.vp-doc .vp-code-group .tabs {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
 /* tables: round the outer box, keep cells square inside it */
 .vp-doc table {
   border-collapse: separate;
