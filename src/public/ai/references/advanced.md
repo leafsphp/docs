@@ -377,7 +377,7 @@ php leaf shop:migrate    # creates the shop_ tables; run again after every packa
 | Admin API | `/shop/api` | Used by the admin, behind the same guard |
 | Hosted pages | `/shop/pay/{token}`, `/shop/invoice/{token}` | Public pages for payment links and invoices |
 
-An app on `0.1` needs `composer require leafs/shop:^0.2` to update (Composer treats `0.2` as breaking), then `php leaf shop:migrate`.
+An app on `0.1` or `0.2` needs `composer require leafs/shop:^0.3` to update (Composer treats each `0.x` as breaking), then `php leaf shop:migrate`.
 
 ### Config (all optional)
 
@@ -389,6 +389,7 @@ return [
     'currency' => 'GHS',          // defaults to USD
     'login'    => '/auth/login',  // where signed-out visitors are sent
     'guard'    => fn () => auth()->user()?->is_admin === true,
+    'user'     => fn () => auth()->id(), // optional: who is signed in, only for apps not on Leaf Auth
     'payments' => ['provider' => 'paystack'], // defaults to the billing default
     'uploads'  => ['directory' => '/path/to/photos', 'url' => 'https://cdn.app.com/shop'],
     'notifications' => ['admin' => 'orders@store.com'], // see Emails
@@ -454,6 +455,25 @@ These are finished screens. **Do not rebuild them**; point the store owner at th
 - **Invoices**: for an order or ad hoc, numbered `INV-0001`, hosted and printable at `/shop/invoice/{token}`. Admin API: `POST /shop/api/invoices` with `order_id`, or with `customer_name` and `items` (`name`, `quantity`, `amount`); `POST /shop/api/invoices/{id}/paid`.
 - **Shopify import**: Products, then Import from Shopify, takes a Shopify products CSV. It updates products that match by SKU (or by name when there is no SKU), including their stock. From code: `POST /shop/api/import/shopify` with a `file` upload and `dry_run=1` to preview.
 
+### Staff, roles and stock history (0.3+)
+
+Also finished screens. **Do not build a roles system, a permissions table or a stock log for the shop**; Shoply has them.
+
+- **Staff and roles**: Team in the admin. The `guard` lets people in, the role decides what they can do. Roles are sets of these permissions: `products.read`, `products.write`, `inventory.adjust`, `orders.read`, `orders.write`, `pos.sell`, `refunds`, `finance.read`, `settings`, `staff.manage`, `webhooks`. Default roles: owner, manager, cashier, inventory, finance. Staff are matched on `user_id` from `auth()->id()`, or from a `user` callable in `config/shop.php` that returns an id (or `['id', 'name', 'email']`). With no staff yet, everyone the guard lets in is an owner. Every admin route returns `403` when the role does not allow it. If staff other than admins need the admin, **widen the `guard`** so they get in. Check from code with `\Leaf\Shop\Permissions::can('refunds')`. Admin API: `GET/POST /shop/api/staff`, `POST/DELETE /shop/api/staff/{id}`, same shape for `/shop/api/roles`.
+- **Inventory history**: every stock change on a tracked product is a ledger row. `stock` is what is available to sell, `committed` is held by open orders, on hand is both together. **Never assign `$product->stock` directly.** Use the service:
+
+```php
+use Leaf\Shop\Services\Inventory;
+
+$change = ['available' => 10];
+$details = ['note' => 'Supplier delivery'];
+
+Inventory::record($product, 'manual_restock', $change, $details); // activities: manual_restock, manual_correction
+Inventory::set($product, 5);                                       // move to an exact available quantity
+```
+
+  Admin API: `GET /shop/api/inventory` (`product_id`, `activity`, `user`, `from`, `to`, `page`), `GET/POST /shop/api/products/{id}/inventory` (`quantity`, `reason`; needs `inventory.adjust`).
+
 ### Emails
 
 With Leaf Mail installed (`leaf install mail`), Shoply emails the customer on `order.paid`, `order.shipped` and `order.cancelled`. **Do not write listeners that send these same emails**, or customers get two.
@@ -496,7 +516,7 @@ Events::on('order.shipped', function ($order, $update) {
 });
 ```
 
-Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `order.completed`, `order.cancelled`, `order.failed`, `product.created`, `product.updated`, `payment_link.created`, `invoice.created`, `invoice.paid`.
+Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `order.completed`, `order.cancelled`, `order.failed`, `product.created`, `product.updated`, `payment_link.created`, `invoice.created`, `invoice.paid`, `inventory.adjusted` (`$adjustment, $product`).
 
 ### Models
 

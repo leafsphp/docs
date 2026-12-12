@@ -26,11 +26,11 @@ That is the whole setup. Leaf MVC finds the package and mounts it, so there are 
 
 Every table Shoply creates is prefixed with `shop_`, so nothing collides with tables your app already has. After you update the package, run `php leaf shop:migrate` again to bring the tables up to date. Your existing rows are kept.
 
-::: tip Updating from 0.1
-Composer treats `0.2` as a breaking release, so an app that installed `0.1` will not pick it up with `composer update`. Ask for it by version, then migrate:
+::: tip Updating from 0.1 or 0.2
+Composer treats each `0.x` as a breaking release, so an app on an older version will not pick up `0.3` with `composer update`. Ask for it by version, then migrate:
 
 ```bash:no-line-numbers
-composer require leafs/shop:^0.2
+composer require leafs/shop:^0.3
 php leaf shop:migrate
 ```
 
@@ -40,7 +40,7 @@ php leaf shop:migrate
 
 | Part | Where | What it is for |
 | --- | --- | --- |
-| Admin | `/shop` | Products, orders, customers, invoices, payment links and a point of sale for the store owner |
+| Admin | `/shop` | Products, stock, orders, customers, invoices, payment links, a point of sale and a team screen |
 | Storefront API | `/shop/storefront` | Public endpoints your own pages call to list products and place orders |
 | Admin API | `/shop/api` | What the admin itself uses. It sits behind the same guard as the admin |
 | Events | `Leaf\Shop\Events` | Hooks your app listens to, such as `order.paid` |
@@ -70,6 +70,7 @@ return [
 | `currency` | `USD` | The currency orders are placed in |
 | `guard` | `null` | A callable that decides who may open the admin. The admin is locked without one |
 | `login` | `/auth/login` | Where a signed-out visitor is sent |
+| `user` | Leaf Auth | A callable that returns the id of the signed-in person. See [Staff and roles](#staff-and-roles) |
 | `payments` | `[]` | Set `provider` here to pick a billing provider for the store |
 | `uploads` | `[]` | Set `directory` and `url` to change where product photos are stored |
 | `notifications` | `[]` | Controls the emails Shoply sends. See [Email notifications](#email-notifications) |
@@ -106,6 +107,71 @@ The storefront API is public either way, since your shop pages need it.
 ::: warning Debug mode opens the admin
 While `APP_DEBUG` is on and no guard is set, the admin opens for anyone so you can set up a new install locally. It shows a warning while it is in that state. Set a guard, and turn debug off, before you go live.
 :::
+
+## Staff and roles
+
+The guard decides who gets into the admin. Roles decide what each person can do once they are in. Open Team in the admin to add your staff and give each of them a role.
+
+A role is a set of permissions:
+
+| Permission | Lets them |
+| --- | --- |
+| `products.read` | See products and categories |
+| `products.write` | Create, edit, archive and import products |
+| `inventory.adjust` | Change stock levels |
+| `orders.read` | See orders, customers and payment links |
+| `orders.write` | Create orders, take payment, ship and complete them |
+| `pos.sell` | Use the point of sale, take payment for counter sales and void unpaid ones |
+| `refunds` | Cancel an order that was already paid |
+| `finance.read` | See invoices and revenue |
+| `settings` | Change store settings |
+| `staff.manage` | Manage staff and roles |
+| `webhooks` | Manage outgoing webhooks |
+
+Shoply creates five roles for you. You can edit all of them except owner, or make your own.
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything |
+| Manager | Everything except managing staff and roles |
+| Cashier | See products and orders, and sell at the counter |
+| Inventory | Manage products and change stock |
+| Finance | See orders, invoices and revenue |
+
+Each person on the team is matched by the `user_id` your app's sign-in gives them. Shoply reads it from Leaf Auth. If your app signs people in another way, tell Shoply who is signed in with the `user` setting:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'user' => function () {
+        return session()->get('admin_id');
+    },
+];
+```
+
+The function returns the person's id, or an array with `id`, `name` and `email`.
+
+A few rules keep the team from locking itself out:
+
+- A store with no staff treats everyone the guard lets in as an owner, so updating changes nothing until you add your team.
+- The first time you add someone, Shoply also adds you as an owner. If it cannot tell who you are, the first person you add has to be an owner.
+- Once the team has people on it, a signed-in person who is not on the team gets a `403`.
+- The store always keeps at least one owner, and a role that still has people on it cannot be deleted.
+
+Every admin route checks the role on the server and answers `403` when it does not allow the request. The admin also hides the pages and buttons a role cannot use.
+
+::: warning Your guard still comes first
+A cashier has to get past the guard before their role counts. If your guard only lets in `is_admin` users, widen it to everyone who works in the store, and let roles do the rest.
+:::
+
+To check a permission in your own code:
+
+```php
+use Leaf\Shop\Permissions;
+
+$canRefund = Permissions::can('refunds');
+```
 
 ## Showing products
 
@@ -436,6 +502,7 @@ These are the events Shoply fires:
 | `payment_link.created` | A payment link is made | `$link` |
 | `invoice.created` | An invoice is issued | `$invoice` |
 | `invoice.paid` | An invoice is marked as paid | `$invoice` |
+| `inventory.adjusted` | A tracked product's stock changes | `$adjustment`, `$product` |
 
 ## Sending webhooks
 
@@ -518,6 +585,50 @@ Stock tracking is a per-product choice, set on the product's page in the admin. 
 - An order for more than what is left is refused with a `422`.
 
 Products that do not track stock can always be ordered.
+
+### Inventory history
+
+Every change to a tracked product's stock is written to a ledger, so you can always see how a number got to where it is. Each row has the date, what happened, who did it and the quantities afterwards.
+
+Shoply keeps three numbers for a product:
+
+- **Available** is what can still be sold. This is the product's `stock`.
+- **Committed** is held by orders that are placed but not completed yet.
+- **On hand** is what is physically in the store: available plus committed.
+
+| Activity | Committed | Available | On hand |
+| --- | --- | --- | --- |
+| Order created | +n | -n | |
+| Order completed | -n | | -n |
+| Order cancelled | -n | +n | |
+| Point of sale sale | | -n | -n |
+| Restock or correction | | +n or -n | +n or -n |
+| Shopify import | | set to the file's quantity | follows |
+
+Orders, counter sales and imports write their own rows. To change stock by hand, open the product and press Adjust, then enter the change and a reason. Use a minus to remove stock. This needs the `inventory.adjust` permission. The product's history sits under the form, and Inventory adjustments in the admin lists every change with filters for product, type, person and date.
+
+To move stock from your own code, go through the `Inventory` service so the change lands in the ledger:
+
+```php
+use Leaf\Shop\Models\Product;
+use Leaf\Shop\Services\Inventory;
+
+$product = Product::find(3);
+$change = ['available' => 10];
+$details = ['note' => 'Supplier delivery'];
+
+Inventory::record($product, 'manual_restock', $change, $details);
+```
+
+Each row also fires an `inventory.adjusted` event with the adjustment and the product.
+
+::: warning Do not write to `stock` directly
+A direct `$product->stock = 5` skips the ledger, and the history stops matching the number. Use `Inventory::record()` for a change, or `Inventory::set($product, 5)` to move a product to an exact quantity.
+:::
+
+::: tip Updating a store with open orders
+The first `php leaf shop:migrate` after updating counts the stock held by open orders as committed. Stock you already had counts as available, with no history from before the update.
+:::
 
 ## Product photos
 
