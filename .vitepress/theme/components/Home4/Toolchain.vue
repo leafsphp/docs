@@ -7,11 +7,12 @@ const logo = (n: string) => products.find((p) => p.name === n)?.logo || '/logo-c
 
 const tools = [
   { name: 'Auth', d: 'Login, roles, permissions and subscriptions', img: logo('Auth'), url: url('Auth') },
+  { name: 'Shoply', d: 'An online store inside your app, admin included', img: logo('Shoply'), url: url('Shoply') },
   { name: 'Alchemy', d: 'Tests, code style and CI from one config', img: logo('Alchemy'), url: url('Alchemy') },
   { name: 'Kata', d: 'Design systems your AI can build with', img: logo('Kata'), url: url('Kata') },
   { name: 'Fetch', d: 'The fetch() you know, on the server', img: logo('Fetch'), url: url('Fetch') },
   { name: 'Seedling', d: 'Command-line tools with the same Leaf feel', img: logo('Seedling'), url: url('Seedling') },
-  { name: 'Hana', d: 'A lightweight React alternative', img: logo('Hana JS'), url: url('Hana JS') },
+  { name: 'Hana', d: 'React made simple', img: logo('Hana JS'), url: url('Hana JS') },
 ];
 </script>
 

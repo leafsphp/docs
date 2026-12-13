@@ -64,8 +64,8 @@ export const products: EcosystemProduct[] = [
     name: 'Hana JS',
     url: 'https://hanabira.dev',
     tagline: 'Frontend framework',
-    description: 'Simple, lightweight React alternative for building user interfaces, from the same team.',
-    menuDescription: 'Simple, lightweight React alternative.',
+    description: 'React made simple. Build user interfaces with less to learn, from the same team.',
+    menuDescription: 'React made simple.',
     logo: 'https://docs.hana.leafphp.dev/favicon.png',
   },
   {
