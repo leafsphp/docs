@@ -20,6 +20,7 @@ const tiles: Tile[] = [
   { name: 'Surveyr dashboard', img: '/showcase/surveyr-dashboard.jpg', r: 0.625 },
   { name: 'Shoply', img: '/showcase/shoply.jpg', url: 'https://github.com/leafsphp/shop', r: 0.625 },
   { name: 'Kata', img: '/showcase/kata.jpg', url: 'https://kata.leafphp.dev', r: 0.562 },
+  { name: 'Yuzu', img: '/showcase/yuzu.jpg', r: 0.625 },
   { name: 'Field Notes blog', img: '/showcase/tpl-fieldnotes.jpg', template: true, r: 0.625 },
   { name: 'AgedStone', img: '/showcase/agedstone.jpg', r: 0.625 },
   { name: 'Skedaddle', img: CL + 'skedaddle-sm.webp', r: 0.460 },
