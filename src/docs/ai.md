@@ -124,15 +124,37 @@ Leaf ships two documents built for AI, and they do different jobs:
 
 **[llms.txt](https://leafphp.dev/llms.txt) is knowledge.** A compressed reference of Leaf's APIs, conventions and config, written for models instead of people. Assistants fetch it when they need Leaf facts, the way you'd check the docs. If your AI tool supports doc URLs (most do), point it here and it can answer "how do I do X in Leaf" correctly.
 
-**The [Leaf skill](https://leafphp.dev/ai/SKILL.md) is behavior.** It teaches an agent how to *work* in a Leaf project: which entry point to scaffold, how to read and write `.leaf/CONTEXT.md` without breaking the format, when to run `leaf context`, what the scaffolds give you, and where to send bug reports for the beta commands. It comes with [reference files](https://leafphp.dev/ai/references/routing.md) the agent loads per topic, so it stays accurate without stuffing everything into one prompt.
+**The [Leaf skill](https://leafphp.dev/ai/SKILL.md) is behavior.** It teaches an agent how to *work* in a Leaf project: which entry point to scaffold, how to read and write `.leaf/CONTEXT.md` without breaking the format, when to run `leaf context`, what the scaffolds give you, and where to send bug reports for the beta commands. It comes with [reference files](https://leafphp.dev/ai/references/routing.md) the agent loads per topic, so it stays accurate without stuffing everything into one prompt. There are sixteen, covering routing, requests, responses, auth, the database, views, middleware, security, mail and caching, and newer packages such as Shoply.
 
 How to use them:
 
-- **Claude Code**: save the skill as `.claude/skills/leaf/SKILL.md` in your project (or `~/.claude/skills/leaf/SKILL.md` for every project), and Claude loads it automatically whenever Leaf work comes up.
-- **Cursor, Codex and any agent that reads `AGENTS.md`**: new Leaf MVC apps already ship an `AGENTS.md` pointing at the skill and llms.txt, so there's no setup at all.
-- **Anything else**: paste the skill's URL into your assistant's custom instructions, or just tell it to fetch `https://leafphp.dev/ai/SKILL.md` before working.
+- **Leaf MVC apps**: nothing to set up. The skill and its reference files ship inside the framework at `vendor/leafs/mvc-core/ai/`, so an agent reads them from disk with no network call, and they always match the version of Leaf you have installed.
+- **Cursor, Codex and any agent that reads `AGENTS.md`**: new Leaf MVC apps ship an `AGENTS.md` that points at the skill and llms.txt and lists the rules below.
+- **Claude Code**: it reads the project's `AGENTS.md` through `CLAUDE.md`. To have the skill in every project, save it as `~/.claude/skills/leaf/SKILL.md`.
+- **Anything else**: paste the skill's URL into your assistant's custom instructions, or tell it to fetch `https://leafphp.dev/ai/SKILL.md` before working.
 
-The short version: llms.txt makes your assistant *know* Leaf, the skill makes it *behave* like a Leaf developer, and `.leaf/CONTEXT.md` makes it know *your project*. The three stack.
+llms.txt makes your assistant *know* Leaf, the skill makes it *behave* like a Leaf developer, and `.leaf/CONTEXT.md` makes it know *your project*.
+
+### Starting from an empty machine
+
+An agent can also do the install for you. Give it this prompt:
+
+```txt:no-line-numbers
+Set up Leaf on this machine and create a new app called my-app. Fetch https://leafphp.dev/ai/setup.md raw with curl and follow it step by step.
+```
+
+[setup.md](https://leafphp.dev/ai/setup.md) is written for agents. It checks for PHP and Composer, installs what is missing, creates the app and starts it, and it tells the agent to stop at the first step that fails.
+
+### The rules every new app ships with
+
+`AGENTS.md` opens with one instruction: Leaf has a module for each of these jobs, so use it. The list that follows is short enough for an agent to keep in mind for the whole session:
+
+- **Database**: models and schema files, or `db()` for queries. The connection comes from `.env`, and a second database goes under `connections` in `config/database.php`.
+- **Cookies**: `request()->cookies()` to read and `response()->withCookie()` to set.
+- **Sessions**: `session()`.
+- **Input**: `request()`.
+- **Sign-in, passwords and tokens**: `leafs/auth`, scaffolded with `leaf scaffold:auth`.
+- **Tests**: find how the project already runs them before writing any.
 
 ## Errors that carry their own fix
 
@@ -143,6 +165,56 @@ When something breaks, the error message is the first thing your assistant reads
 That's a real crash screen. No googling, no source diving, no guessing which of five Stack Overflow answers applies to your setup. The remediation is the message, and it names the context: what works in Leaf MVC, what a lite app needs instead. Your assistant reads it once and fixes the problem, and so do you.
 
 The crash screen itself is built for handoff too: **Copy as Markdown** turns the whole report (message, stack, request context, breadcrumbs) into something you can paste straight into a chat, and **Open with AI** sends it there directly.
+
+## Leaf Guard <Badge type="tip" text="NEW" />
+
+Rules in a file are a request. An agent in a hurry can skip them, and when it does it tends to write what it knows from every other PHP project: its own `new PDO` connection, `setcookie()`, `$_POST`. The app works, and now it has a second database connection and input that never passes through `request()`.
+
+Leaf Guard makes those rules part of the framework. In debug mode, Leaf scans `app/` on each request. If it finds code that rebuilds something Leaf ships, the app stops and shows this:
+
+```txt:no-line-numbers
+Leaf Guard found 2 places where this app rebuilds something Leaf already ships.
+
+Database
+  app/controllers/OrdersController.php:9  $db = new \PDO('sqlite:storage/orders.sqlite');
+  Fix: Leaf already connects to the database in .env. Use a model (`php leaf g:model Name`)
+  or db() for queries, and define tables in app/database schema files.
+  Guide: vendor/leafs/mvc-core/ai/references/database.md
+
+Cookie
+  app/controllers/OrdersController.php:10  $visitor = $_COOKIE['visitor'] ?? null;
+  Fix: Read cookies with request()->cookies('name') and set them with
+  response()->withCookie('name', $value, $expires).
+  Guide: vendor/leafs/mvc-core/ai/references/security.md
+```
+
+Each finding names the file and line, the Leaf call to use, and the guide to read. An agent that runs the app sees the report and makes the fix in the same turn.
+
+What Guard looks for:
+
+| Area | Stopped | Use |
+| --- | --- | --- |
+| Database | `new PDO`, `new mysqli`, `new SQLite3`, `mysqli_connect()`, `pg_connect()` | Models, schema files, `db()` |
+| Cookies | `setcookie()`, `setrawcookie()`, `$_COOKIE` | `request()->cookies()`, `response()->withCookie()` |
+| Sessions | `session_start()`, `session_destroy()`, `session_regenerate_id()`, `$_SESSION` | `session()` |
+| Input | `$_GET`, `$_POST`, `$_REQUEST`, `$_FILES` | `request()` |
+
+You can run the same check without starting the app:
+
+```bash:no-line-numbers
+leaf guard
+```
+
+It exits with code 1 when it finds something, so it works in CI. `alchemy lint` runs it too, before the style checks.
+
+A few things to know:
+
+- **It only runs while you build.** Guard is off in production and whenever `APP_DEBUG` is false, so it adds nothing to a live request.
+- **One line can opt out.** End the line with `// leaf-ignore` and the reason, for the rare case that needs the raw PHP feature.
+- **You can turn it off.** Set `LEAF_GUARD=false` in `.env`.
+- **It covers Leaf MVC apps.** Guard reads PHP in `app/`. Lite apps are not scanned yet.
+
+Guard exists because of a real build. An agent making a Leaf app wrote its own database and cookie code and ignored the framework's. We could have corrected that one agent. We changed Leaf so the next one is stopped too.
 
 ## Built to burn fewer tokens
 
