@@ -1,3 +1,7 @@
+# The Brazilian Portuguese site served Leaf 3 docs. Send it to the current docs.
+http://pt-br.leafphp.dev/*         https://leafphp.dev/  301!
+https://pt-br.leafphp.dev/*        https://leafphp.dev/  301!
+
 /blog/                              https://blog.leafphp.dev
 /finance/                           https://finance.leafphp.dev
 /modules/auth/                      /docs/auth/
