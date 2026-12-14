@@ -39,42 +39,42 @@ const head: HeadConfig[] = [
     {
       name: 'twitter:image',
       content:
-        'https://repository-images.githubusercontent.com/214705101/0ff19323-d2c5-46f5-a582-0b1f3a6eabcc',
+        'https://leafphp.dev/og.png',
     },
   ],
   [
     'meta',
     {
-      name: 'og:title',
+      property: 'og:title',
       content: 'Leaf PHP - Build Products at the Speed of Thought',
     },
   ],
   [
     'meta',
     {
-      name: 'og:type',
+      property: 'og:type',
       content: 'website',
     },
   ],
   [
     'meta',
     {
-      name: 'og:url',
+      property: 'og:url',
       content: 'https://leafphp.dev',
     },
   ],
   [
     'meta',
     {
-      name: 'og:image',
+      property: 'og:image',
       content:
-        'https://repository-images.githubusercontent.com/214705101/0ff19323-d2c5-46f5-a582-0b1f3a6eabcc',
+        'https://leafphp.dev/og.png',
     },
   ],
   [
     'meta',
     {
-      name: 'og:description',
+      property: 'og:description',
       content:
         'Leaf is the PHP framework built for AI and humans. Zero-config setup, a full ecosystem of modules, and AI-ready projects out of the box, so you build products at the speed of thought.',
     },
