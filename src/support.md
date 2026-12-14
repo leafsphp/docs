@@ -27,7 +27,7 @@ This year Leaf grew past the framework. The same team now builds security tools,
 
 **The framework.** Leaf 5 and its 55 packages are still the heart of everything. They are free and open source, and they will stay that way.
 
-**Work outside the framework.** These run on their own, whatever your app is written in:
+**Work outside the framework.** These are products of their own, and none of them needs a Leaf app:
 
 - [Shield](https://shield.leafphp.dev) is security work for teams with no security team. It checks what an attacker can see from outside, then reads your server from inside, and every fix waits for your yes.
 - [Kata](https://kata.leafphp.dev) reads your codebase once and teaches Claude Code, Cursor and Copilot how your product actually looks.
