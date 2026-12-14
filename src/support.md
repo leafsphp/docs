@@ -13,7 +13,7 @@ import SponsorGroup from '@theme/components/shared/SponsorGroup.vue'
 import EcosystemCards from '@theme/components/shared/EcosystemCards.vue'
 </script>
 
-# Help Us Build What Comes Next 🧡
+# Help Us Build What's Next&nbsp;🧡
 
 Dear #leafers!
 
