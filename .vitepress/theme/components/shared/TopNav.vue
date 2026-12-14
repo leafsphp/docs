@@ -213,14 +213,15 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
                 <span>actions: <span style="color: #8a6410">ci.yml generated</span></span>
               </span>
             </a>
-            <a :href="byName('Kata').url" target="_blank" rel="noopener" class="tn-card tn-card-hatch">
-              <span class="tn-card-name"><img :src="byName('Kata').logo" alt="" class="tn-logo" />Kata</span>
-              <span class="tn-tag">{{ byName('Kata').tagline }}</span>
-              <span class="tn-card-lede">Your design system, compiled into a language AI can build with</span>
-              <span class="tn-card-cta" style="color: #8e2f67">Compile your system →</span>
-              <span class="tn-card-demo">
-                <span class="tn-mono" style="color: #8f867b; font-size: 12px">tokens · color</span>
-                <span class="tn-swatches"><i style="background: #120e0b" /><i style="background: #e8753a" /><i style="background: #f5b731" /><i style="background: #fbf8f3; box-shadow: inset 0 0 0 1px #ece6de" /></span>
+            <a :href="byName('Shield').url" target="_blank" rel="noopener" class="tn-card tn-card-hatch">
+              <span class="tn-card-name"><img :src="byName('Shield').logo" alt="" class="tn-logo" />Shield</span>
+              <span class="tn-tag">{{ byName('Shield').tagline }}</span>
+              <span class="tn-card-lede">Security work for teams with no security team</span>
+              <span class="tn-card-cta" style="color: #23704a">Request a check →</span>
+              <span class="tn-card-demo tn-orders">
+                <span class="tn-mono" style="color: #8f867b; font-size: 12px">outside check</span>
+                <span class="tn-order"><span>Admin panel open to the internet</span><i class="tn-crit">Critical</i></span>
+                <span class="tn-order"><span>Deploy key in a public repo</span><i class="tn-high">High</i></span>
               </span>
             </a>
             <a :href="byName('Shoply').url" target="_blank" rel="noopener" class="tn-card tn-card-warm">
@@ -542,6 +543,14 @@ const ext = (l: string) => (l.startsWith('http') ? { target: '_blank', rel: 'noo
 .tn-order i.tn-paid {
   background: #e3f3e8;
   color: #23704a;
+}
+.tn-order i.tn-crit {
+  background: #fbe9e7;
+  color: #b3362b;
+}
+.tn-order i.tn-high {
+  background: #fcf1dc;
+  color: #96600a;
 }
 .tn-swatches {
   display: flex;

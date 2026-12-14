@@ -69,6 +69,14 @@ export const products: EcosystemProduct[] = [
     logo: 'https://docs.hana.leafphp.dev/favicon.png',
   },
   {
+    name: 'Shield',
+    url: 'https://shield.leafphp.dev',
+    tagline: 'Security',
+    description: 'Security work for teams with no security team. Shield checks what an attacker can see, and every fix waits for your yes.',
+    menuDescription: 'Security checks for teams with no security team.',
+    logo: 'https://shield.leafphp.dev/favicon.svg',
+  },
+  {
     name: 'Shoply',
     url: 'https://shoply.leafphp.dev',
     tagline: 'Ecommerce',
