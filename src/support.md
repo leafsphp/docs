@@ -19,15 +19,15 @@ Dear #leafers!
 
 Leaf started in 2019 as a small PHP framework, written to make web apps quick to start and easy to learn. Since then it has been installed over 830,000 times across its packages, and it powers apps, businesses and side projects around the world.
 
-This year Leaf grew past the framework. The same team now builds security tools, an online store you can install into your app, and a whole set of tools that help AI write better code. Some of these have nothing to do with PHP at all, and that is where a lot of our work is heading.
+This year we built a lot more around the framework. The same team now makes security tools, an online store you can install into your app, and a whole set of tools that help AI write better code. PHP is still home, and Leaf is staying right here.
 
 ![leaf](/leaf5-banner.png)
 
 ## What Leaf Is Today
 
-**The framework.** Leaf 5 and its 55 packages are still the heart of everything. They are free and open source, and they will stay that way.
+**The framework.** Leaf 5 and its 55 PHP packages are the heart of everything we do. They are free and open source, and they will stay that way.
 
-**Work outside the framework.** These are products of their own, and none of them needs a Leaf app:
+**Tools for more than Leaf apps.** These are products of their own, so you can use them whatever your app is built with:
 
 - [Shield](https://shield.leafphp.dev) is security work for teams with no security team. It checks what an attacker can see from outside, then reads your server from inside, and every fix waits for your yes.
 - [Kata](https://kata.leafphp.dev) reads your codebase once and teaches Claude Code, Cursor and Copilot how your product actually looks.
@@ -61,7 +61,6 @@ This is what we are working on, and how far along each piece is.
 | **Yuzu**, which builds an app from a plain description and hands you the code | Being built |
 | **Shield**, starting with Linux servers on any cloud | First version in progress |
 | **Alchemy Cloud**, which watches your app in production and opens a fix | In design |
-| **Leaf beyond PHP**, bringing the same small framework to Go and Rust | Planned |
 
 Plans change, and we will keep this list current as they do.
 
