@@ -13,36 +13,61 @@ import SponsorGroup from '@theme/components/shared/SponsorGroup.vue'
 import EcosystemCards from '@theme/components/shared/EcosystemCards.vue'
 </script>
 
-# Let’s Shape the Future of PHP 🧡
-
-<!-- ![image](https://github.com/user-attachments/assets/0e08dd91-db25-407a-9c17-aec25a01e241) -->
+# Help Us Build What Comes Next 🧡
 
 Dear #leafers!
 
-For years, Leaf has been quietly pushing PHP forward.
-We’ve helped developers:
+Leaf started in 2019 as a small PHP framework, written to make web apps quick to start and easy to learn. Since then it has been installed over 830,000 times across its packages, and it powers apps, businesses and side projects around the world.
 
-- Ship apps faster with cleaner, simpler code.
-
-- Skip the heavy abstraction and focus on building.
-
-- Join a community that believes in making PHP fun again.
-
-Leaf has grown from a small idea into a framework powering apps, businesses, and side projects around the world. And this is just the beginning.
+This year Leaf grew past the framework. The same team now builds security tools, an online store you can install into your app, and a whole set of tools that help AI write better code. Some of these have nothing to do with PHP at all, and that is where a lot of our work is heading.
 
 ![leaf](/leaf5-banner.png)
 
-Now, we’re preparing to take Leaf to the next level. In the coming year, we will:
+## What Leaf Is Today
 
-- Deliver long-awaited features like real-time APIs, better deployments, more 3rd party integrations, and auto API docs.
+**The framework.** Leaf 5 and its 55 packages are still the heart of everything. They are free and open source, and they will stay that way.
 
-- Build a sustainable ecosystem around Leaf, with docs and tutorials, plus community tools.
+**Work outside the framework.** These run on their own, whatever your app is written in:
 
-- Keep everything Leaf free and independent, so anyone can build with it.
+- [Shield](https://shield.leafphp.dev) is security work for teams with no security team. It checks what an attacker can see from outside, then reads your server from inside, and every fix waits for your yes.
+- [Kata](https://kata.leafphp.dev) reads your codebase once and teaches Claude Code, Cursor and Copilot how your product actually looks.
+- [Alchemy](https://alchemy.leafphp.dev) runs tests, code style and static analysis for any PHP app from one file, Laravel apps included.
+- [Hana JS](https://hanabira.dev) is our frontend framework for people who want React made simple.
 
-But to make this possible, we need you.
+**Products built on Leaf.** [Shoply](https://shoply.leafphp.dev) adds a full online store to a Leaf app, with products, orders, customers and payments, and we take nothing per sale.
 
-Your support means Leaf’s maintainers can dedicate focused time to building Leaf, fixing what breaks, and improving what works. It means we don’t burn out. And it means Leaf stays healthy for the long run.
+## Built for AI
+
+A lot of code is written by coding agents now, so we treat them as people who use Leaf too. This is what ships today:
+
+- **An agent skill inside every app.** Leaf MVC carries its own guide for agents, so they read it from disk and it always matches your version.
+- **Rules every new app starts with.** `AGENTS.md` tells an agent to use Leaf's database, sign-in, sessions and cookies before writing its own.
+- **Shared project memory.** `.leaf/CONTEXT.md` holds your goals and decisions, so the next agent picks up where the last one stopped.
+- **Leaf Guard.** If an agent rebuilds something Leaf already ships, the app stops in development and names the file, the line and the fix.
+- **Errors that carry their own fix.** Crash screens explain what to do, and you can copy one as Markdown or open it with AI.
+- **Docs written for models.** [llms.txt](https://leafphp.dev/llms.txt) and a [setup guide](https://leafphp.dev/ai/setup.md) an agent can follow from an empty machine.
+
+You can read how all of this works on the [AI in Leaf](/docs/ai) page.
+
+## What's Next
+
+This is what we are working on, and how far along each piece is.
+
+| What | Where it is |
+| --- | --- |
+| **Shoply Studio**, a hosted admin for running several stores | Coming soon |
+| **Leaf for Mac**, a free desktop app that sets your AI up to build with Leaf | Coming soon, [follow the build](https://desktop.leafphp.dev) |
+| **Craftly**, a site builder where you edit by describing the change | Version 1 is being built |
+| **Yuzu**, which builds an app from a plain description and hands you the code | Being built |
+| **Shield**, starting with Linux servers on any cloud | First version in progress |
+| **Alchemy Cloud**, which watches your app in production and opens a fix | In design |
+| **Leaf beyond PHP**, bringing the same small framework to Go and Rust | Planned |
+
+Plans change, and we will keep this list current as they do.
+
+## Why We Need You
+
+Almost all of this is built by a small team in the hours around day jobs. Your support means Leaf's maintainers can dedicate focused time to building Leaf, fixing what breaks and improving what works. It means we don't burn out, and it means everything above stays free and independent.
 
 ![goal](https://github.com/user-attachments/assets/b7b8e449-f2ce-4858-9dfb-e43e87ef1302)
 
@@ -64,13 +89,13 @@ Prefer crypto? Send USDT (TRC20) to:
 
 ## What Your Support Powers
 
-Supporting Leaf doesn't just fund the framework, it keeps a whole family of tools free, actively maintained, and moving forward:
+Your support funds the framework and the whole family of tools around it, and keeps them free and actively maintained:
 
 <EcosystemCards />
 
 ## Businesses Using Leaf
 
-Sponsoring Leaf gives you great exposure to all PHP developers around the world through our website and GitHub project READMEs. In addition, supporting OSS improves the reputation of your brand, and also ensures that Leaf stays healthy and actively maintained.
+Sponsoring Leaf puts your brand in front of developers around the world through our website and GitHub project READMEs. In addition, supporting OSS improves the reputation of your brand, and also ensures that Leaf stays healthy and actively maintained.
 
 You can join our [Premium Sponsorship 🍁](/support/premium-sponsorship) tier which gives you the following perks:
 
@@ -80,7 +105,7 @@ You can join our [Premium Sponsorship 🍁](/support/premium-sponsorship) tier w
 - Mention in every release announcement
 - Direct priority support from the Leaf team.
 
-Sponsoring Leaf is both a thank-you and an investment in the PHP ecosystem.
+Sponsoring Leaf is both a thank-you and an investment in open source tools that stay free.
 
 ## Our Sponsors
 
