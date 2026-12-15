@@ -40,6 +40,12 @@ leaf install eien
 composer update
 ```
 
+For a new app, `leaf create` asks if you want Eien while it sets the app up. Pass `--eien` to say yes ahead of time:
+
+```bash:no-line-numbers
+leaf create my-app --eien
+```
+
 Eien needs Leaf 5.1 and the HTTP module 5.1 or newer. If your app uses Auth, Form, Lingo, Inertia, CSRF, CORS, Vite or Mail, their latest releases are the ones that clear their per-request state in a worker (see [Leaf modules](#leaf-modules)).
 
 Then serve your app the way you always have:
@@ -48,18 +54,32 @@ Then serve your app the way you always have:
 leaf serve
 ```
 
-The first run downloads FrankenPHP into a `.eien` folder in your home directory. That happens once and is shared by all your apps. If the download fails, or there is no build for your machine, `leaf serve` tells you and carries on with PHP's built-in server. From then on `leaf serve` runs your app in worker mode, and restarts the workers whenever you edit a PHP file or your `.env`, so your changes still show up on the next request.
+The first run downloads FrankenPHP, about 206 MB, into a `.eien` folder in your home directory. That happens once and is shared by all your apps. If the download fails, or there is no build for your machine, `leaf serve` tells you and carries on with PHP's built-in server. From then on `leaf serve` runs your app in worker mode, and restarts the workers whenever you edit a PHP file or your `.env`, so your changes still show up on the next request.
 
 | Command | What it does |
 | :-- | :-- |
 | `leaf serve` | Serves the app on Eien in worker mode, restarting workers when files change |
 | `leaf serve --prod` | Serves the way production does: no file watching, no file checks, two workers per CPU core |
-| `leaf serve --no-eien` | Uses PHP's built-in server, as if Eien was not installed |
+| `leaf serve --classic` | Uses PHP's built-in server, as if Eien was not installed |
+
+The opening screen names the engine serving your app, and every request prints one line with the time, status, method, path and how long it took:
+
+```txt
+  Leaf v5.1.1
+
+  ➜  Local:   http://localhost:5500
+  ➜  Engine:  Eien (worker mode, restarts when files change)
+
+  Press Ctrl+C to stop
+
+  13:07:23  200  GET    /  5.4ms
+  13:07:23  404  GET    /nope  1.1ms
+```
 
 Vite, the queue worker and the other processes `leaf serve` starts alongside your app keep working as before.
 
-::: info Needs Leaf CLI 5.1
-The `leaf serve` integration is in Leaf CLI 5.1 and `leafs/mvc-core` 5.3. If your versions predate it, use the `eien` command below.
+::: info Needs Leaf CLI 5.2
+`--classic`, the Eien question in `leaf create` and the request lines are in Leaf CLI 5.2, `leafs/mvc-core` 5.7 and Eien 5.1. On older versions the flag is `--no-eien`, which still works. Serving with Eien itself goes back to Leaf CLI 5.1 and `leafs/mvc-core` 5.3. If your versions predate that, use the `eien` command below.
 :::
 
 ### The eien command

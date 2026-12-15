@@ -131,6 +131,12 @@ leaf create my-app --api
 leaf create my-app --console
 ```
 
+While it sets the app up, `leaf create` asks if you want [Eien](/docs/eien), Leaf's worker runtime. Eien keeps your app booted between requests, and it downloads about 206 MB the first time you serve. Add `--eien` to say yes without being asked:
+
+```bash:no-line-numbers
+leaf create my-app --mvc --eien
+```
+
 ## Running your app
 
 Move into your project directory and run the development server:
@@ -140,7 +146,27 @@ cd my-app
 leaf serve
 ```
 
-By default, Leaf serves your app on `localhost:5500`. If your project uses Vite, queue workers, or Redis, `leaf serve` starts those alongside the PHP server and streams their output into one terminal, with each line labeled by its source (`[vite]`, `[server]`, `[queue]`) so you always know where a message came from.
+By default, Leaf serves your app on `localhost:5500`, and moves to the next free port if that one is taken. The opening screen shows the address and the engine serving your app, and every request prints one line with the time, status, method, path and how long it took:
+
+```txt
+  Leaf v5.1.1
+
+  ➜  Local:   http://localhost:5500
+  ➜  Engine:  PHP's built-in server
+
+  Press Ctrl+C to stop
+
+  13:22:37  200  GET    /  14.3ms
+  13:22:37  404  GET    /nope  0.9ms
+```
+
+If your project uses Vite, queue workers, or Redis, `leaf serve` starts those alongside the server and streams their output into the same terminal, with each line labeled by its source (`[vite]`, `[queue]`, `[redis]`) so you always know where a message came from.
+
+With [Eien](/docs/eien) installed, `leaf serve` runs your app on it. To use PHP's built-in server for one run, add `--classic`:
+
+```bash:no-line-numbers
+leaf serve --classic
+```
 
 ```bash:no-line-numbers
 leaf serve --port=8080
