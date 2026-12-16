@@ -432,3 +432,43 @@ response()
 ```
 
 You can check out the [flash messages documentation](/docs/http/flash) for more information on how to use flash messages.
+
+## Running code after the response <Badge text="New" type="tip" />
+
+Some work belongs to a request but the visitor has no reason to wait for it, like sending a welcome email or reporting to an analytics service. Pass that work to `defer()` and Leaf runs it once the response has been sent:
+
+```php
+app()->post('/signup', function () {
+  $email = request()->get('email');
+
+  // ... create the account
+
+  defer(function () use ($email) {
+    $mail = mailer()->create([
+      'subject' => 'Welcome aboard',
+      'body' => 'Thanks for signing up.',
+      'recipientEmail' => $email,
+    ]);
+
+    $mail->send();
+  });
+
+  return response()->json(['message' => 'Account created'], 201);
+});
+```
+
+The visitor gets their response straight away and the email goes out afterwards. You can call `defer()` as many times as you need in a request, and the callbacks run in the order you added them. If one throws, Leaf reports the error and still runs the rest.
+
+How early the visitor is let go depends on what serves your app:
+
+| Server | What the visitor sees |
+| :-- | :-- |
+| [Eien](/docs/eien) | The full response, before the deferred work starts |
+| PHP-FPM, LiteSpeed | The full response, before the deferred work starts |
+| PHP's built-in server (`leaf serve --classic`) | The deferred work runs last, but the connection stays open until it is done |
+
+A few things to keep in mind:
+
+- **Deferred work runs in the same process.** That process cannot take another request until the work is done, so `defer()` is for work that takes moments. Use a [queue](/docs/utils/queues) for anything long, anything that should be retried if it fails, or anything that must survive a restart.
+- **The response is already out.** A deferred callback cannot change the status, the headers or the body.
+- **Deferred work runs even if the request ended with an error.** Check what you need inside the callback if that matters.

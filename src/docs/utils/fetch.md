@@ -85,6 +85,45 @@ fetch()->options(...);
 response()->json($res->data);
 ```
 
+## Making several requests at once <Badge text="New" type="tip" />
+
+When a route needs data from more than one place, calling each API in turn means waiting for all of them added together. `fetch()->all()` sends them at the same time and waits once, so three calls that take 300 ms each come back in about 300 ms.
+
+```php
+$responses = fetch()->all([
+  'users' => 'https://api.example.com/users',
+  'orders' => 'https://api.example.com/orders',
+]);
+
+$users = $responses['users']->data;
+$orders = $responses['orders']->data;
+```
+
+Each entry is a URL or a full request array, and the responses come back under the keys you used. With a plain list you get them back in the same order.
+
+A second argument applies to every request in the list. Anything a request sets for itself wins over it:
+
+```php
+$responses = fetch()->all([
+  'profile' => '/me',
+  'invite' => [
+    'url' => '/invites',
+    'method' => 'POST',
+    'data' => ['email' => $email],
+  ],
+], ['timeout' => 5]);
+```
+
+For a long list, `concurrency` caps how many requests run at once. The rest wait their turn:
+
+```php:no-line-numbers
+$responses = fetch()->all($urls, ['concurrency' => 10]);
+```
+
+If a request fails to connect or times out, `all()` throws once the others have finished, the same way a single `fetch()` does. Set a `timeout` so one slow API cannot hold the whole group. A 404 or a 500 is a response like any other and is not thrown.
+
+This needs no extension and no special server. It works on shared hosting, on PHP-FPM and on [Eien](/docs/eien).
+
 ## Query Parameters
 
 On GET requests, anything you pass as `data` is automatically appended to the URL as query parameters, nested arrays included:

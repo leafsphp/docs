@@ -174,6 +174,10 @@ The same goes for the places where Leaf ends a request for you: a failed CSRF ch
 
 A raw `exit()` or `die()` in your own code still works, but PHP gives Leaf no way to catch it, so the worker shuts down and boots again. The response is correct and that one request pays the full boot cost. Prefer the response helpers.
 
+### Work after the response
+
+A worker is still there once the response has gone out, which makes it a good place for small jobs the visitor should not wait for. Pass them to [`defer()`](/docs/http/response#running-code-after-the-response) and Leaf runs them after the response is sent. The worker serves its next request once they finish.
+
 ### Sessions
 
 Sessions are isolated between requests by FrankenPHP itself, so `session()` and `$_SESSION` behave the way you expect.
