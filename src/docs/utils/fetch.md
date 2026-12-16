@@ -114,11 +114,13 @@ $responses = fetch()->all([
 ], ['timeout' => 5]);
 ```
 
-For a long list, `concurrency` caps how many requests run at once. The rest wait their turn:
+Fetch runs up to 10 requests at a time and the rest of the list waits its turn. `concurrency` changes that number, and `0` removes the cap:
 
 ```php:no-line-numbers
-$responses = fetch()->all($urls, ['concurrency' => 10]);
+$responses = fetch()->all($urls, ['concurrency' => 25]);
 ```
+
+The cap is there so a long list cannot open hundreds of connections at once. Be extra careful when the list comes from your users: keep the cap, limit how many URLs you accept, and check the URLs themselves before calling them.
 
 If a request fails to connect or times out, `all()` throws once the others have finished, the same way a single `fetch()` does. Set a `timeout` so one slow API cannot hold the whole group. A 404 or a 500 is a response like any other and is not thrown.
 

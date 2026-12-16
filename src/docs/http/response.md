@@ -471,4 +471,16 @@ A few things to keep in mind:
 
 - **Deferred work runs in the same process.** That process cannot take another request until the work is done, so `defer()` is for work that takes moments. Use a [queue](/docs/utils/queues) for anything long, anything that should be retried if it fails, or anything that must survive a restart.
 - **The response is already out.** A deferred callback cannot change the status, the headers or the body.
+- **The session is closed.** Leaf saves and closes the session before deferred work starts, so the visitor's next request is not held up. Anything a callback writes to the session is lost.
+- **Pass in what you need.** Hand values to the callback with `use`, as in the example above, instead of reading `request()` inside it.
 - **Deferred work runs even if the request ended with an error.** Check what you need inside the callback if that matters.
+
+### Limits on deferred work
+
+A route that defers work answers quickly while its process stays busy, which makes it cheaper to overload than a route that is slow all the way through. Someone who calls it over and over gets every response back at once and can keep all your workers occupied. Leaf has two safeguards for this, and the third one is yours:
+
+- **A request can run 100 deferred callbacks.** Deferred work can defer more work, and the limit stops a callback that keeps adding itself. Anything past the limit is dropped and written to your error log.
+- **Slow deferred work is logged.** When the deferred work for one request takes longer than 2 seconds, Leaf writes a warning to your error log with the method and path of the request, so you can find it and move it to a queue.
+- **Rate limit routes that defer.** Leaf cannot tell a busy day from somebody leaning on your signup form. Limit how often one visitor can call a route that defers work, for example with a [Redis counter](/docs/database/redis).
+
+Give anything that talks to another server a timeout too. A mail server that stops answering would otherwise hold its process for as long as PHP allows.
