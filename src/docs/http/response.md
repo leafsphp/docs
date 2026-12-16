@@ -459,6 +459,10 @@ app()->post('/signup', function () {
 
 The visitor gets their response straight away and the email goes out afterwards. You can call `defer()` as many times as you need in a request, and the callbacks run in the order you added them. If one throws, Leaf reports the error and still runs the rest.
 
+::: info Needs Leaf 5.2
+`defer()` was added in Leaf 5.2. Run `composer update leafs/leaf` to get it.
+:::
+
 How early the visitor is let go depends on what serves your app:
 
 | Server | What the visitor sees |

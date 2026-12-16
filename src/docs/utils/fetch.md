@@ -126,6 +126,10 @@ If a request fails to connect or times out, `all()` throws once the others have 
 
 This needs no extension and no special server. It works on shared hosting, on PHP-FPM and on [Eien](/docs/eien).
 
+::: info Needs Leaf Fetch 5.1
+`fetch()->all()` was added in Leaf Fetch 5.1. Run `leaf install fetch` or `composer update leafs/fetch` to get it.
+:::
+
 ## Query Parameters
 
 On GET requests, anything you pass as `data` is automatically appended to the URL as query parameters, nested arrays included:
