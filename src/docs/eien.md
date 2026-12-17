@@ -100,6 +100,37 @@ php vendor/bin/eien serve --prod
 
 Eien writes the server config it generates, and the server's log, into a `.eien` folder in your project. That folder ignores itself in git.
 
+### In production
+
+The FrankenPHP that Eien downloads is the standalone binary. It is there so `leaf serve` works on your machine with nothing to set up. Don't serve production traffic with it:
+
+- On Linux the standalone binary is built against musl, and FrankenPHP's own [performance guide](https://frankenphp.dev/docs/performance/) recommends a glibc build for production because PHP runs slower on musl.
+- Eien downloads it once and never updates it, so it does not pick up later PHP security fixes.
+
+On a server, install FrankenPHP from its [deb, rpm or apk packages](https://frankenphp.dev/docs/#getting-started) and let your package manager keep it up to date. Eien looks for a runtime in this order and downloads one only when it finds none:
+
+1. The binary the `EIEN_RUNTIME` environment variable points at
+2. A `frankenphp` on your `PATH`, which is where the system packages put it
+3. The copy Eien downloaded into `~/.eien`
+
+So with the package installed, the same command serves your app on it and nothing is downloaded:
+
+```bash:no-line-numbers
+php vendor/bin/eien serve --prod
+```
+
+Run `php vendor/bin/eien info` to see which runtime Eien will use. To use a build that is not on your `PATH`, point Eien at it:
+
+```bash:no-line-numbers
+EIEN_RUNTIME=/opt/frankenphp/frankenphp php vendor/bin/eien serve --prod
+```
+
+If you deploy with containers, start from FrankenPHP's Debian-based [Docker image](https://frankenphp.dev/docs/docker/) and rebuild it regularly.
+
+::: info Needs Eien 5.1.1
+Before Eien 5.1.1 the downloaded copy was used ahead of a `frankenphp` on your `PATH`. On older versions, set `EIEN_RUNTIME` or delete `~/.eien/bin/frankenphp`.
+:::
+
 ### With FrankenPHP directly
 
 Eien is a thin layer over FrankenPHP, so you can skip it and run FrankenPHP yourself. [Install FrankenPHP](https://frankenphp.dev/docs/), then start it from your project root with your entry file as the worker script:
