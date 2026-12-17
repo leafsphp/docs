@@ -142,9 +142,40 @@ app()->csrf([
 ]);
 ```
 
+## Requests from your own pages
+
+Modern browsers add a `Sec-Fetch-Site` header to every request. It says where the request came from, and a script cannot set or change it. When it says `same-origin`, the request was made by one of your app's own pages, which is the one thing a CSRF token is there to prove. Leaf lets those requests through without checking a token.
+
+Everything else is checked against the token as before:
+
+- A request the browser marks as `cross-site`, `same-site` or `none`
+- A request with no `Sec-Fetch-Site` header, which is what older browsers, plain HTTP pages and non-browser clients send
+
+A sibling subdomain counts as `same-site`, so `blog.example.com` cannot post to `app.example.com` without a token.
+
+This also saves a session. When a visitor with no session loads a page in a browser that sends the header, `csrf()->form()` prints an empty field and `csrf()->token()` returns `null`, because the form on that page will be let through without a token. A visitor who already has a session keeps getting their token.
+
+Keep the token on every request if any of these is true for your app:
+
+- A form on one of your origins posts to another, like `www.example.com` to `example.com`
+- Other people can publish pages or scripts on the same origin as your app
+- You want a token checked no matter what the browser says
+
+```php
+app()->csrf([
+  'sameOrigin' => false,
+]);
+```
+
+[Rotating tokens](#rotating-tokens) turn this off on their own, since a fresh token per request only means something if every request is checked against one.
+
+::: info Needs Leaf CSRF 5.2
+Earlier versions check the token on every request.
+:::
+
 ## When the session starts
 
-The token lives in the visitor's session, and Leaf waits to start that session until it is needed. A visitor who arrives with no session cookie, on a request that CSRF does not check (a `GET`, or a route in `except`), gets no session at first. The session starts and the `XSRF-TOKEN` cookie is set the first time your app asks for the token. `csrf()->form()`, `@csrf` in Blade, `csrf()->token()` and an Inertia page render all count.
+The token lives in the visitor's session, and Leaf waits to start that session until it is needed. A visitor who arrives with no session cookie, on a request that CSRF does not check (a `GET`, or a route in `except`), gets no session at first. The session starts and the `XSRF-TOKEN` cookie is set the first time your app asks for the token. `csrf()->form()`, `@csrf` in Blade, `csrf()->token()` and an Inertia page render all count. A request the browser marks as `same-origin` waits too, whatever its method, and a page that will not need a token [never starts one](#requests-from-your-own-pages).
 
 This keeps crawlers and health checks from leaving a session file behind on every request.
 

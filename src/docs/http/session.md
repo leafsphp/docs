@@ -191,3 +191,33 @@ $email = session()->retrieve('user.email');
 
 session()->delete('user.location');
 ```
+
+## Closing the session early
+
+PHP locks a visitor's session from the moment a request opens it until that request ends. A second request from the same visitor has to wait for the first, so a page that fires several calls at once has them answered one after another.
+
+When a request is done writing to the session, close it to let the others through:
+
+```php
+app()->get('/reports/{id}', function ($id) {
+    $userId = session()->get('user.id');
+
+    session()->close();
+
+    $report = buildReport($id, $userId);
+
+    return response()->json($report);
+});
+```
+
+`close()` saves the session and lets go of the lock. After it:
+
+- `get()`, `has()`, `body()` and `id()` keep working from what was already loaded, and do not take the lock again
+- A write like `set()` or `unset()` opens the session again and holds the lock until the request ends or you call `close()` once more
+- `session()->isClosed()` tells you whether the current request has closed its session
+
+A request that never touches the session never takes the lock, so there is nothing to close.
+
+::: info Needs Leaf Session 5.2
+On earlier versions, reading after PHP's `session_write_close()` opens the session and takes the lock again.
+:::

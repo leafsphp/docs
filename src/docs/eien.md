@@ -216,6 +216,8 @@ Sessions are isolated between requests by FrankenPHP itself, so `session()` and 
 Leaf does two things to keep them cheap:
 
 - **A session starts when a visitor needs one.** With CSRF protection on, Leaf waits until your app asks for the token before it starts a session. A crawler or an API client that never submits a form leaves no session file behind. See [When the session starts](/docs/security/csrf#when-the-session-starts).
+- **Your own pages need no token.** A request the browser marks as coming from your app's own pages is let through without one, so a new visitor who is shown a form gets no session either. See [Requests from your own pages](/docs/security/csrf#requests-from-your-own-pages).
+- **A session can be closed early.** PHP makes a visitor's requests wait for each other while one holds the session. [`session()->close()`](/docs/http/session#closing-the-session-early) lets the rest through once a request is done writing.
 - **Expired sessions are cleared on a timer.** PHP normally clears them on a random 1 in 100 requests, and that request waits while every session file is checked. A worker does it every five minutes instead, after the response has gone out. If you have set `session.gc_probability` to `0`, Leaf takes that to mean you clear sessions yourself and leaves them alone.
 
 ## Leaf modules
@@ -301,7 +303,7 @@ Sessions have their own cost. On the same machine, a bare Leaf app with CSRF pro
 | JSON route, returning visitor | 1,756 req/s | 36,183 req/s |
 | Route that prints the token, visitor with no session | 1,568 req/s | 17,370 req/s |
 
-"Before" is Leaf starting a session on every request and PHP clearing expired sessions inside requests. That run left about 100,000 session files behind within a minute, and scanning them is what held it down. The last row still creates a session per request, since every new visitor who is shown a form needs one.
+"Before" is Leaf starting a session on every request and PHP clearing expired sessions inside requests. That run left about 100,000 session files behind within a minute, and scanning them is what held it down. The last row still creates a session per request, which is what a new visitor on a browser with no `Sec-Fetch-Site` header gets when shown a form. From Leaf CSRF 5.2, a browser that sends the header gets no session there either.
 
 Routes that spend most of their time in the database will see a smaller difference, since worker mode removes boot time and leaves query time as it is.
 
