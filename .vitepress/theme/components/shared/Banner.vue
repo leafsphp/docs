@@ -52,9 +52,9 @@ const dismiss = () => {
 
 <template>
   <div ref="el" class="banner">
-    <a href="https://blog.leafphp.dev/posts/fastest-way-to-build" class="banner-link">
-      <span class="banner-full">Leaf just got 5x faster. See everything we shipped since August</span>
-      <span class="banner-short">Leaf just got 5x faster</span>
+    <a href="https://blog.leafphp.dev/posts/shield" class="banner-link">
+      <span class="banner-full">Introducing Shield: security work for teams with no security team</span>
+      <span class="banner-short">Introducing Shield</span>
       <span aria-hidden="true">→</span>
     </a>
 
