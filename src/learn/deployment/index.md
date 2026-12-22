@@ -57,6 +57,29 @@ Okay, now let’s get your app live! 🚀
 | [Digital Ocean](/learn/deployment/digitalocean/) | Deploying LeafMVC projects to a new Digital Ocean droplet  |
 | [Heroku](/learn/deployment/heroku/)              | Deploying a base Leaf project to Heroku using the Leaf CLI |
 
+## Your database in production
+
+Leaf MVC uses SQLite out of the box, which keeps your data in a file next to your app. That works well on a server with a disk that stays put, like a VPS or shared hosting. Many platforms give your app a fresh disk on every deploy, and a SQLite file there is lost each time you ship.
+
+For those platforms, put your data in a hosted database. We recommend [Neon](https://neon.com), a hosted Postgres with a free plan. Neon sponsors Leaf. Create a project, copy the pooled connection details from **Connect**, and set them as environment variables on your host:
+
+```txt:no-line-numbers
+DB_CONNECTION=pgsql
+DB_HOST=ep-cool-darkness-a1b2c3d4-pooler.us-east-2.aws.neon.tech
+DB_PORT=5432
+DB_DATABASE=neondb
+DB_USERNAME=alex
+DB_PASSWORD=your-password
+```
+
+Then run your migrations against it:
+
+```bash:no-line-numbers
+php leaf db:migrate
+```
+
+The [database docs](/docs/database/#need-a-hosted-postgres) explain where each value comes from.
+
 ## Deploying Vite/Inertia Apps
 
 If you’re using [Vite](/docs/frontend/vite) and [Inertia.js](/docs/frontend/inertia), the process is pretty much the same as deploying a regular Leaf app. However, you’ll need to build your assets before deploying to production. Here’s how you can do that:

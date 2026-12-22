@@ -96,6 +96,44 @@ db()->connect([
 
 Leaf DB will not connect to your database until you run a query. This means that you can pass in your database connection at the beginning of your application and only connect when you need to run a query which is a great way to save resources.
 
+## Need a hosted Postgres?
+
+If you don't want to run a database server yourself, [Neon](https://neon.com) gives you a Postgres database in about a minute. It has a free plan, it sleeps when nobody is using it, and it can make a copy of your database for each branch you work on. Neon sponsors Leaf.
+
+Create a project in the Neon console and open **Connect**. You'll get a connection string like this one:
+
+```txt:no-line-numbers
+postgresql://alex:AbC123dEf@ep-cool-darkness-a1b2c3d4-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+```
+
+Pick the pooled connection, the one with `-pooler` in the host. PHP opens a new connection on every request, and the pooler is built for that. The string breaks down into the values Leaf needs:
+
+::: code-group
+
+```txt:no-line-numbers [Leaf MVC]
+DB_CONNECTION=pgsql
+DB_HOST=ep-cool-darkness-a1b2c3d4-pooler.us-east-2.aws.neon.tech
+DB_PORT=5432
+DB_DATABASE=neondb
+DB_USERNAME=alex
+DB_PASSWORD=AbC123dEf
+```
+
+```php:no-line-numbers [Leaf]
+db()->connect([
+  'dbtype' => 'pgsql',
+  'host' => 'ep-cool-darkness-a1b2c3d4-pooler.us-east-2.aws.neon.tech',
+  'username' => 'alex',
+  'password' => 'AbC123dEf',
+  'dbname' => 'neondb',
+  'port' => '5432',
+]);
+```
+
+:::
+
+Neon only accepts encrypted connections. Leaf connects over SSL when the server offers it, so there is nothing extra to set. In a real app, keep the password in your `.env` file and out of your code.
+
 ## Multi-DB Connections <Badge text="NEW" type="tip" />
 
 Some applications may need to connect to multiple databases for things like queues and logs, and Leaf DB allows you to keep multiple connections open and query them independently. Here's how you can connect to multiple databases:
