@@ -377,7 +377,7 @@ php leaf shop:migrate    # creates the shop_ tables; run again after every packa
 | Admin API | `/shop/api` | Used by the admin, behind the same guard |
 | Hosted pages | `/shop/pay/{token}`, `/shop/invoice/{token}`, `/shop/receipt/{token}`, `/shop/track/{token}` | Public pages for payment links, invoices, receipts and delivery tracking |
 
-An app on an older `0.x` needs `composer require leafs/shop:^0.4` to update (Composer treats each `0.x` as breaking), then `php leaf shop:migrate`.
+An app on an older `0.x` needs `composer require leafs/shop:^0.5` to update (Composer treats each `0.x` as breaking), then `php leaf shop:migrate`.
 
 ### Config (all optional)
 
@@ -486,6 +486,25 @@ Also finished. **Do not build a receipt page, a packing slip, a delivery fee tab
 - **Order timeline and staff comments**: `GET /shop/api/orders/{id}` returns `timeline`, newest first (`type`, `at`, `title`, `lines`, `actor`). `POST /shop/api/orders/{id}/comments` with `body` adds a staff comment. Events carry the staff member's name, from their staff record or from `name` in the array the `user` callable returns.
 - **Printing**: `/shop/orders/print?ids=4,7` is a staff-only sheet for the packing team (no `ids` prints every open order; `&print=1` opens the print dialog). Invoices also take `?print=1`.
 - **Writing to a customer**: `POST /shop/api/customers/{id}/message` with `channel` (`email` or `sms`), `body` and a `subject` for email. `GET /shop/api/messages` with `customer_id` or `order_id` lists what was sent.
+
+### Standalone mode (0.5+)
+
+For a store whose storefront is a separate site (a React app on another domain), or a shop that only sells in person. **Do not build a login system, a staff password table or CORS middleware for the shop**; standalone mode has them.
+
+```php
+// config/shop.php
+return [
+    'standalone' => true,                  // Shoply mounts at "/" and signs its own staff in at /login
+    'cors' => ['https://mystore.com'],     // origins that may call /storefront (['*'] for any); the admin API is never opened
+    'store_url' => 'https://mystore.com',  // where "View store" in the admin goes
+];
+```
+
+- With `standalone` on, **do not set `guard` or `user`**: staff sign in with an email and password kept in `shop_staff`.
+- The admin is at `/`, the admin API at `/api`, the storefront API at `/storefront`. The Leaf welcome route at `/` is overridden automatically; do not delete or edit routes for it.
+- Create the first owner with `php leaf shop:owner you@example.com` (asks for a password; run again to reset one). A browser setup page at `/setup` exists in debug mode only.
+- More staff are added in the admin (Settings, Users and permissions) or with `POST /api/staff` (`name`, `email`, `role_id`, `password`).
+- A storefront on another origin calls the full address, such as `https://shop.mystore.com/storefront/products`.
 
 ### SMS (0.4+)
 

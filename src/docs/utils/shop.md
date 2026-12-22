@@ -27,10 +27,10 @@ That is the whole setup. Leaf MVC finds the package and mounts it, so there are 
 Every table Shoply creates is prefixed with `shop_`, so nothing collides with tables your app already has. After you update the package, run `php leaf shop:migrate` again to bring the tables up to date. Your existing rows are kept.
 
 ::: tip Updating from an older version
-Composer treats each `0.x` as a breaking release, so an app on an older version will not pick up `0.4` with `composer update`. Ask for it by version, then migrate:
+Composer treats each `0.x` as a breaking release, so an app on an older version will not pick up `0.5` with `composer update`. Ask for it by version, then migrate:
 
 ```bash:no-line-numbers
-composer require leafs/shop:^0.4
+composer require leafs/shop:^0.5
 php leaf shop:migrate
 ```
 
@@ -109,6 +109,71 @@ The storefront API is public either way, since your shop pages need it.
 ::: warning Debug mode opens the admin
 While `APP_DEBUG` is on and no guard is set, the admin opens for anyone so you can set up a new install locally. It shows a warning while it is in that state. Set a guard, and turn debug off, before you go live.
 :::
+
+## Standalone mode <Badge text="New in 0.5" type="tip"/>
+
+Shoply can be the whole app. Use this when your storefront is a separate site, such as a React app on its own domain, or when you only sell in person and need nothing but the admin and the point of sale.
+
+```php [config/shop.php]
+<?php
+
+return [
+    'standalone' => true,
+];
+```
+
+Standalone mode changes three things:
+
+- **Shoply takes the root.** The admin is at `/`, its API at `/api` and the storefront API at `/storefront`. The Leaf welcome page no longer shows. Set `path` if you want it mounted somewhere else.
+- **Shoply signs your staff in.** There is no app sign-in to lean on, so staff sign in at `/login` with an email and a password. You do not need a `guard` or a `user` setting.
+- **Another site can call the storefront API**, once you list it under `cors`.
+
+### The first owner
+
+Create the first owner from the server. The command asks for a password:
+
+```bash:no-line-numbers
+php leaf shop:owner you@example.com
+```
+
+Run it again with the same email to reset a forgotten password.
+
+In debug mode, opening the store for the first time shows a setup page that creates the owner in the browser. That page is off on a live server, so a stranger cannot claim a store that has no owner yet.
+
+Add the rest of your team in the admin under Settings, then Users and permissions. Each person gets an email, a role and a password.
+
+- Passwords are hashed and never returned by the API.
+- Five wrong passwords lock an account for 15 minutes.
+- Changing someone's password signs them out everywhere.
+
+### A storefront on another domain
+
+List the sites that may call the storefront API, and tell the admin where your shop lives:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'standalone' => true,
+    'cors' => ['https://mystore.com'],
+    'store_url' => 'https://mystore.com',
+];
+```
+
+Your storefront then calls Shoply by its full address:
+
+```js
+const response = await fetch('https://shop.mystore.com/storefront/products');
+const products = await response.json();
+```
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `standalone` | `false` | Mounts Shoply at the root and turns on its own sign-in |
+| `cors` | None | The origins that may call the storefront API. Use `['*']` for any |
+| `store_url` | None | Where View store in the admin goes |
+
+Only `/storefront` is opened to other sites. The admin API never is. `cors` also works without standalone mode, for an app that serves its storefront from a second domain.
 
 ## Staff and roles
 
