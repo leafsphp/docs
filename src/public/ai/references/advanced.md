@@ -375,9 +375,9 @@ php leaf shop:migrate    # creates the shop_ tables; run again after every packa
 | Admin | `/shop` | Pre-built, no frontend build step |
 | Storefront API | `/shop/storefront` | Public, called from the app's own pages |
 | Admin API | `/shop/api` | Used by the admin, behind the same guard |
-| Hosted pages | `/shop/pay/{token}`, `/shop/invoice/{token}` | Public pages for payment links and invoices |
+| Hosted pages | `/shop/pay/{token}`, `/shop/invoice/{token}`, `/shop/receipt/{token}`, `/shop/track/{token}` | Public pages for payment links, invoices, receipts and delivery tracking |
 
-An app on `0.1` or `0.2` needs `composer require leafs/shop:^0.3` to update (Composer treats each `0.x` as breaking), then `php leaf shop:migrate`.
+An app on an older `0.x` needs `composer require leafs/shop:^0.4` to update (Composer treats each `0.x` as breaking), then `php leaf shop:migrate`.
 
 ### Config (all optional)
 
@@ -459,7 +459,7 @@ These are finished screens. **Do not rebuild them**; point the store owner at th
 
 Also finished screens. **Do not build a roles system, a permissions table or a stock log for the shop**; Shoply has them.
 
-- **Staff and roles**: Team in the admin. The `guard` lets people in, the role decides what they can do. Roles are sets of these permissions: `products.read`, `products.write`, `inventory.adjust`, `orders.read`, `orders.write`, `pos.sell`, `refunds`, `finance.read`, `settings`, `staff.manage`, `webhooks`. Default roles: owner, manager, cashier, inventory, finance. Staff are matched on `user_id` from `auth()->id()`, or from a `user` callable in `config/shop.php` that returns an id (or `['id', 'name', 'email']`). With no staff yet, everyone the guard lets in is an owner. Every admin route returns `403` when the role does not allow it. If staff other than admins need the admin, **widen the `guard`** so they get in. Check from code with `\Leaf\Shop\Permissions::can('refunds')`. Admin API: `GET/POST /shop/api/staff`, `POST/DELETE /shop/api/staff/{id}`, same shape for `/shop/api/roles`.
+- **Staff and roles**: Settings, then Users and permissions, in the admin. The `guard` lets people in, the role decides what they can do. Roles are sets of these permissions: `products.read`, `products.write`, `inventory.adjust`, `orders.read`, `orders.write`, `pos.sell`, `refunds`, `finance.read`, `settings`, `staff.manage`, `webhooks`. Default roles: owner, manager, cashier, inventory, finance. Staff are matched on `user_id` from `auth()->id()`, or from a `user` callable in `config/shop.php` that returns an id (or `['id', 'name', 'email']`). With no staff yet, everyone the guard lets in is an owner. Every admin route returns `403` when the role does not allow it. If staff other than admins need the admin, **widen the `guard`** so they get in. Check from code with `\Leaf\Shop\Permissions::can('refunds')`. Admin API: `GET/POST /shop/api/staff`, `POST/DELETE /shop/api/staff/{id}`, same shape for `/shop/api/roles`.
 - **Inventory history**: every stock change on a tracked product is a ledger row. `stock` is what is available to sell, `committed` is held by open orders, on hand is both together. **Never assign `$product->stock` directly.** Use the service:
 
 ```php
@@ -474,9 +474,46 @@ Inventory::set($product, 5);                                       // move to an
 
   Admin API: `GET /shop/api/inventory` (`product_id`, `activity`, `user`, `from`, `to`, `page`), `GET/POST /shop/api/products/{id}/inventory` (`quantity`, `reason`; needs `inventory.adjust`).
 
+### Counter selling, delivery, texts, timeline and printing (0.4+)
+
+Also finished. **Do not build a receipt page, a packing slip, a delivery fee table, a tracking page, an order activity log, order notes for staff, a wholesale price table or an SMS notifier for the shop**; Shoply has them. The admin follows Shopify's layout and wording (payment status and fulfillment status on each order).
+
+- **Till**: name search as well as scan, cash given and change (`tendered`), an optional `customer` on a sale, a receipt at `/shop/receipt/{token}` (add `?print=1`). From code: `GET /shop/api/pos/search?q=`, and `POST /shop/api/orders/{id}/paid` takes `method` and an optional `tendered`. A counter sale becomes `completed` as soon as it is paid.
+- **Barcode labels**: Code 128 labels at `/shop/labels?ids=1,2&copies=2` (needs `products.read`). The code is the product's `barcode`, or its `sku` when it has none.
+- **Quantity prices**: `price_tiers` on a product, such as `[{ "min": 6, "price": 42 }]`. The server applies them to every order, and the storefront API returns them. From code: `$product->priceFor(12)`. **Never work out a wholesale price in the storefront and send it**; send `product_id` and `quantity` only.
+- **Delivery**: zones and fees under Settings, Shipping and delivery. `GET /shop/storefront/delivery` returns `{ zones }`. Checkout and orders accept `delivery: { method: 'delivery' | 'pickup', zone_id, address }`. The fee always comes from the zone. Once active zones exist, a delivery must name one.
+- **Delivery updates**: `POST /shop/api/orders/{id}/shipping` with `status` (`preparing`, `ready_for_pickup`, `out_for_delivery`, `delivered`, `failed`), `message`, `courier_name`, `courier_phone`, `carrier`, `tracking_id`, `estimated_delivery_date`. Fires `order.shipped`, or `order.delivered` when the status is `delivered`. A paid order that is delivered becomes `completed`. The customer follows it at `/shop/track/{token}`.
+- **Order timeline and staff comments**: `GET /shop/api/orders/{id}` returns `timeline`, newest first (`type`, `at`, `title`, `lines`, `actor`). `POST /shop/api/orders/{id}/comments` with `body` adds a staff comment. Events carry the staff member's name, from their staff record or from `name` in the array the `user` callable returns.
+- **Printing**: `/shop/orders/print?ids=4,7` is a staff-only sheet for the packing team (no `ids` prints every open order; `&print=1` opens the print dialog). Invoices also take `?print=1`.
+- **Writing to a customer**: `POST /shop/api/customers/{id}/message` with `channel` (`email` or `sms`), `body` and a `subject` for email. `GET /shop/api/messages` with `customer_id` or `order_id` lists what was sent.
+
+### SMS (0.4+)
+
+Shoply texts the customer on `order.paid`, `order.shipped`, `order.delivered` and `order.cancelled` once a `driver` is set. It has no provider built in: the driver is one function that sends one text. **Do not write event listeners that send these same texts.**
+
+```php
+// config/shop.php
+return [
+    'sms' => [
+        'from' => 'MyStore',
+        'admin' => '+233200000000',         // also text the owner on every paid order
+        'driver' => function (array $sms) { // to, message, from, event, order
+            $payload = ['to' => $sms['to'], 'from' => $sms['from'], 'text' => $sms['message']];
+            $response = fetch()->post('https://api.your-sms-provider.com/send', $payload);
+
+            return $response->status === 200; // false or an exception marks the text as failed
+        },
+        'events' => ['order.paid', 'order.shipped', 'order.delivered', 'order.cancelled'],
+        'templates' => ['order.paid' => fn ($order) => "Thanks! Order #{$order->id} is paid."],
+    ],
+];
+```
+
+From code: `\Leaf\Shop\Sms::send('+233200000000', 'Your order is ready')`.
+
 ### Emails
 
-With Leaf Mail installed (`leaf install mail`), Shoply emails the customer on `order.paid`, `order.shipped` and `order.cancelled`. **Do not write listeners that send these same emails**, or customers get two.
+With Leaf Mail installed (`leaf install mail`), Shoply emails the customer on `order.paid`, `order.shipped`, `order.delivered` and `order.cancelled`. **Do not write listeners that send these same emails**, or customers get two.
 
 ```php
 // config/shop.php
@@ -484,7 +521,7 @@ return [
     'notifications' => [
         'enabled' => true,                  // default: on when leafs/mail is installed; false turns emails off
         'admin' => 'orders@store.com',      // also email the owner on every paid order
-        'events' => ['order.paid', 'order.shipped', 'order.cancelled'],
+        'events' => ['order.paid', 'order.shipped', 'order.delivered', 'order.cancelled'],
         'templates' => [
             'order.paid' => function ($order) {
                 return ["Thanks for order #{$order->id}", '<p>We will pack it today.</p>']; // [subject, html]
@@ -516,7 +553,7 @@ Events::on('order.shipped', function ($order, $update) {
 });
 ```
 
-Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `order.completed`, `order.cancelled`, `order.failed`, `product.created`, `product.updated`, `payment_link.created`, `invoice.created`, `invoice.paid`, `inventory.adjusted` (`$adjustment, $product`).
+Events: `order.created`, `order.paid`, `order.shipped` (`$order, $update`), `order.delivered` (`$order, $update`), `order.completed`, `order.cancelled`, `order.failed`, `product.created`, `product.updated`, `payment_link.created`, `invoice.created`, `invoice.paid`, `inventory.adjusted` (`$adjustment, $product`).
 
 ### Models
 

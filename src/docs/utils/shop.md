@@ -26,11 +26,11 @@ That is the whole setup. Leaf MVC finds the package and mounts it, so there are 
 
 Every table Shoply creates is prefixed with `shop_`, so nothing collides with tables your app already has. After you update the package, run `php leaf shop:migrate` again to bring the tables up to date. Your existing rows are kept.
 
-::: tip Updating from 0.1 or 0.2
-Composer treats each `0.x` as a breaking release, so an app on an older version will not pick up `0.3` with `composer update`. Ask for it by version, then migrate:
+::: tip Updating from an older version
+Composer treats each `0.x` as a breaking release, so an app on an older version will not pick up `0.4` with `composer update`. Ask for it by version, then migrate:
 
 ```bash:no-line-numbers
-composer require leafs/shop:^0.3
+composer require leafs/shop:^0.4
 php leaf shop:migrate
 ```
 
@@ -40,11 +40,13 @@ php leaf shop:migrate
 
 | Part | Where | What it is for |
 | --- | --- | --- |
-| Admin | `/shop` | Products, stock, orders, customers, invoices, payment links, a point of sale and a team screen |
+| Admin | `/shop` | Products, stock, orders, customers, invoices, payment links, a point of sale, delivery zones, and users and permissions |
 | Storefront API | `/shop/storefront` | Public endpoints your own pages call to list products and place orders |
 | Admin API | `/shop/api` | What the admin itself uses. It sits behind the same guard as the admin |
 | Events | `Leaf\Shop\Events` | Hooks your app listens to, such as `order.paid` |
-| Hosted pages | `/shop/pay/{token}` and `/shop/invoice/{token}` | Pages you send to a customer to pay a link or read an invoice |
+| Hosted pages | `/shop/pay/{token}`, `/shop/invoice/{token}`, `/shop/receipt/{token}` and `/shop/track/{token}` | Pages you send to a customer to pay a link, read an invoice, keep a receipt or follow a delivery |
+
+The admin follows the layout and wording of Shopify's admin, so someone who has run a Shopify store already knows where things are: Orders with a payment status and a fulfillment status, Products with Inventory under it, Customers, and Settings at the bottom.
 
 Shoply does not ship a storefront theme. Your product pages, cart and checkout form are yours to design in Blade, React, Vue or whatever your app uses.
 
@@ -110,7 +112,7 @@ While `APP_DEBUG` is on and no guard is set, the admin opens for anyone so you c
 
 ## Staff and roles
 
-The guard decides who gets into the admin. Roles decide what each person can do once they are in. Open Team in the admin to add your staff and give each of them a role.
+The guard decides who gets into the admin. Roles decide what each person can do once they are in. Open Settings in the admin, then Users and permissions, to add your staff and give each of them a role.
 
 A role is a set of permissions:
 
@@ -367,13 +369,100 @@ Every product can carry a `sku` and a `barcode`, set on the product's page in th
 
 ## Point of sale
 
-Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with a USB or Bluetooth scanner, or type a SKU and press Enter. Each scan adds one to the cart. In browsers that support `BarcodeDetector`, a Scan with camera button also appears.
+Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with a USB or Bluetooth scanner, or type a SKU and press Enter. Each scan adds one to the cart, and the same code again adds another. For goods with no code on them, type part of the name and pick the product from the list. In browsers that support `BarcodeDetector`, a Scan with camera button also appears.
 
 When the cart is right, choose how the customer paid: cash, card terminal or transfer. Shoply cannot see your till or terminal, so it never marks a counter sale as paid on its own. Picking the method is what records the payment and fires `order.paid`.
 
 - A sale does not need a customer. It is filed under a single Walk-in customer, and the order's `source` is `pos`.
+- To put a sale on someone's record, add a customer with a name and a phone number or email. They get the same messages as an online buyer.
+- Type what the customer handed over under Cash given and the till shows the change. Both are saved on the order and printed on the receipt.
 - Stock is checked the same way as online checkout, so you cannot sell more than you have.
 - The method is saved on the order as `payment_provider`: `cash`, `terminal` or `transfer`.
+- A counter sale closes as soon as it is paid, since the customer already has the goods.
+
+After a sale, Print receipt opens a receipt sized for an 80mm receipt printer. It also prints on plain paper.
+
+### Barcode labels <Badge text="New in 0.4" type="tip"/>
+
+A product with no barcode of its own can still be scanned. Give it a SKU on the product page, where Shoply can generate one from the name, then press Print label. Shoply draws a Code 128 barcode of the product's barcode, or of its SKU when it has none. Those are the same two codes the till looks up.
+
+Print labels on the Products screen prints one for every active product in the list.
+
+- Labels are 50 by 30 mm with the name, the code and the price. Print at 100% scale so the bars keep their width.
+- The sheet has a Copies of each control.
+- From your own code, open `/shop/labels?ids=1,2,3&copies=2`. It needs the `products.read` permission.
+
+## Quantity prices <Badge text="New in 0.4" type="tip"/>
+
+Quantity prices are for wholesale. On a product, under Price, add a quantity price break: a quantity and a lower price. Someone who buys that many or more pays the lower price for each one. A product can have several breaks.
+
+| Buys | Pays each |
+| --- | --- |
+| 1 to 5 | 45.00 |
+| 6 to 11 | 42.00 |
+| 12 or more | 40.00 |
+
+- The price is worked out on the server for every kind of order: the storefront, the till, orders made by hand and product payment links.
+- The same product on two lines of an order counts as one quantity.
+- A quantity price has to start at 2 or more and be lower than the regular price.
+
+The storefront API returns the breaks on each product as `price_tiers`, so your product page can show them:
+
+```json
+{
+  "id": 3,
+  "name": "Milo 400g",
+  "price": 45,
+  "price_tiers": [
+    { "min": 6, "price": 42 },
+    { "min": 12, "price": 40 }
+  ]
+}
+```
+
+To work out a price in your own code, ask the product:
+
+```php
+use Leaf\Shop\Models\Product;
+
+$product = Product::find(3);
+$price = $product->priceFor(12);
+```
+
+## Delivery <Badge text="New in 0.4" type="tip"/>
+
+An order can be picked up or delivered. In the admin, open Settings, then Shipping and delivery, and list the zones you deliver to and what each costs. The rate is added to the order total. It always comes from the zone, never from the request.
+
+Your checkout page reads the zones, then sends the customer's choice with the order:
+
+```js
+const response = await fetch('/shop/storefront/delivery');
+const { zones } = await response.json();
+const zone = zones[0];
+
+const delivery = {
+  method: 'delivery',
+  zone_id: zone.id,
+  address: '12 Ring Rd, Osu',
+};
+
+await fetch('/shop/storefront/checkout', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ customer, items, delivery }),
+});
+```
+
+- `method` is `delivery` or `pickup`. Leave `delivery` out and the order works as it always has.
+- With no zones set up, delivery is free and needs only an address. Once there are active zones, a delivery has to name one.
+
+### Delivery updates
+
+On an order, Add delivery update records where it is: preparing, ready for pickup, out for delivery, delivered or failed. Add the courier's name and phone and the customer sees them.
+
+- Every update is emailed and texted to the customer, and shown on a page they can follow at `/shop/track/{token}`. Copy tracking link on the order gives you the link.
+- Updates fire `order.shipped`, and `order.delivered` when the status is delivered. Both carry the order and the update.
+- A paid order closes itself when its delivery is marked delivered.
 
 ## Payment links
 
@@ -388,7 +477,7 @@ The customer opens `/shop/pay/{token}`, enters a name and email, and is sent to 
 
 ## Invoices
 
-Open an order and press Invoice to issue one, or use Invoices in the admin to write one for a job that has no order. Each invoice gets a number, such as `INV-0001`, and a page at `/shop/invoice/{token}` that you can send to the customer. The page prints cleanly, so Print, then Save as PDF in the browser gives a PDF copy.
+Open an order and press Invoice to issue one (Print invoice once the order is paid), or use Invoices under Orders in the admin to write one for a job that has no order. Each invoice gets a number, such as `INV-0001`, and a page at `/shop/invoice/{token}` that you can send to the customer. The page prints cleanly, so Print, then Save as PDF in the browser gives a PDF copy.
 
 An invoice is a snapshot. Its lines and total are copied when it is issued, so changing a product's price later does not rewrite an invoice the customer already has. Asking for the invoice of the same order again returns the one that exists.
 
@@ -396,9 +485,44 @@ An invoice is a snapshot. Its lines and total are copied when it is issued, so c
 - If the invoice belongs to an unpaid order and billing is installed, the page shows a Pay online button.
 - To change the start of the number, set `invoice_prefix` in your config.
 
+## Printing orders <Badge text="New in 0.4" type="tip"/>
+
+An order can go on paper three ways, from the buttons at the top of the order:
+
+- **Print order** is the sheet for the team that packs it. It lists every item with a tick box, the quantity, the SKU and barcode, then the customer and their phone, where the order is going, the customer's note and any staff comments. A box at the top says PAID, or NOT PAID with the amount to collect.
+- **Print invoice** is for the customer and shows once the order is paid. The invoice is stamped Paid, and printing it again gives the same invoice number.
+- **Print receipt** is the till receipt, also shown once the order is paid.
+
+On the Orders list, Print to fulfill prints a sheet for every unfulfilled order on screen, one order to a page, so a morning's orders can be handed to the team in one go.
+
+The order sheet is for staff only, since it carries customer details and staff comments. Anyone who can see orders or use the point of sale can print it. From your own code, open `/shop/orders/print?ids=4,7` for those orders, or leave `ids` out for every open order. Add `&print=1` to open the print dialog straight away.
+
+## Order timeline <Badge text="New in 0.4" type="tip"/>
+
+Every order keeps a history: when it was placed and where, payments, delivery updates, fulfillment, cancellation, and each email and text the store sent about it. Changes made in the admin or at the till carry the name of the staff member who made them. A customer checking out on your storefront is never named as staff.
+
+Staff can also leave comments on an order for each other. Customers never see them.
+
+The name on an event comes from the person's staff record. If your app does not use Leaf Auth, your `user` setting can return a name too:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'user' => function () {
+        $id = session()->get('admin_id');
+        $name = session()->get('admin_name');
+
+        return ['id' => $id, 'name' => $name];
+    },
+];
+```
+
+The history is kept in `shop_order_events`. Orders placed before you updated still show their main moments.
+
 ## Email notifications
 
-Shoply emails the customer when their order is paid, shipped or cancelled. Each email lists the items and the total. Install [Leaf Mail](/docs/utils/mail/) and set it up as you would for any Leaf app, and the emails start on their own:
+Shoply emails the customer when their order is paid, on every delivery update and when it is cancelled. Each email lists the items and the total. Install [Leaf Mail](/docs/utils/mail/) and set it up as you would for any Leaf app, and the emails start on their own:
 
 ```bash:no-line-numbers
 leaf install mail
@@ -424,7 +548,7 @@ return [
 | --- | --- | --- |
 | `enabled` | On when Leaf Mail is installed | Set to `false` to send no emails |
 | `admin` | None | An address that is told about every paid order |
-| `events` | All three | Which of `order.paid`, `order.shipped` and `order.cancelled` send an email |
+| `events` | All four | Which of `order.paid`, `order.shipped`, `order.delivered` and `order.cancelled` send an email |
 | `templates` | Shoply's own | Your own subject and HTML for an event |
 | `transport` | Leaf Mail | A function that sends each email through something else |
 
@@ -449,11 +573,62 @@ return [
 ];
 ```
 
-A template for `order.shipped` also receives the shipping update as its second argument. A mail server that is down never fails the order: the error is kept in `Leaf\Shop\Notifications::$errors` instead.
+A template for `order.shipped` or `order.delivered` also receives the delivery update as its second argument. A mail server that is down never fails the order: the error is kept in `Leaf\Shop\Notifications::$errors` instead.
 
 ::: warning Emails are on by default
 If your app already has Leaf Mail installed, updating to Shoply 0.2 starts these emails. Set `'enabled' => false` if you send your own.
 :::
+
+## SMS <Badge text="New in 0.4" type="tip"/>
+
+Shoply texts the customer when an order is paid, on every delivery update and when an order is cancelled. It does not talk to an SMS company itself. You give it a `driver`, a function that sends one text with the provider you use, and you can swap providers by changing only that function:
+
+```php [config/shop.php]
+<?php
+
+return [
+    'sms' => [
+        'from' => 'MyStore',
+        'driver' => function (array $sms) {
+            $payload = [
+                'to' => $sms['to'],
+                'from' => $sms['from'],
+                'text' => $sms['message'],
+            ];
+
+            $response = fetch()->post('https://api.your-sms-provider.com/send', $payload);
+
+            return $response->status === 200;
+        },
+    ],
+];
+```
+
+The driver receives `to`, `message`, `from`, `event` and `order`. Return `false` or throw and the text is marked as failed. A failed text never fails the order.
+
+::: details All SMS options
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `driver` | None | The function that sends one text. With no driver, no texts are sent |
+| `from` | None | The sender name handed to the driver |
+| `admin` | None | A number that is told about every paid order |
+| `events` | All four | Which of `order.paid`, `order.shipped`, `order.delivered` and `order.cancelled` send a text |
+| `templates` | Shoply's own | Your own wording for an event. A function that receives the order and returns the text |
+
+:::
+
+Customers need a phone number on their record. Numbers are passed to the driver as typed. To send a text from your own code:
+
+```php
+use Leaf\Shop\Sms;
+
+Sms::send('+233200000000', 'Your order is ready');
+```
+
+### Writing to a customer
+
+Open a customer and press Send message to email or text them by hand. The customer page and each order's timeline list every message the store sent, with the ones that failed and why.
 
 ## Importing from Shopify
 
@@ -493,8 +668,9 @@ These are the events Shoply fires:
 | --- | --- | --- |
 | `order.created` | An order is placed | `$order` |
 | `order.paid` | A payment is confirmed, or the owner marks the order as paid | `$order` |
-| `order.shipped` | The owner posts a shipping update | `$order`, `$update` |
-| `order.completed` | The owner completes the order | `$order` |
+| `order.shipped` | A delivery update is added | `$order`, `$update` |
+| `order.delivered` | A delivery update marks the order delivered | `$order`, `$update` |
+| `order.completed` | The order is fulfilled: by staff, when a counter sale is paid, or when a paid order is delivered | `$order` |
 | `order.cancelled` | The owner cancels the order | `$order` |
 | `order.failed` | A payment could not be started or did not go through | `$order` |
 | `product.created` | A product is added | `$product` |
