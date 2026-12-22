@@ -100,6 +100,41 @@ php vendor/bin/eien serve --prod
 
 Eien writes the server config it generates, and the server's log, into a `.eien` folder in your project. That folder ignores itself in git.
 
+### One file to deploy
+
+`eien build` packs your app and the runtime into a single file. Copy it to a server and run it. The server needs no PHP, no web server and no Composer.
+
+```bash
+php vendor/bin/eien build --target linux-x86_64
+```
+
+```bash
+./build/my-app --port 8080
+```
+
+The file is written to `build/`, named after your app folder. Targets are `linux-x86_64`, `linux-aarch64` and `mac-arm64`, and you can build any of them from any of them. Without `--target` you get a file for the machine you are on.
+
+What goes in and what stays out:
+
+- Your app and its `vendor` folder go in as they are. Run `composer install --no-dev` and your asset build first.
+- `.env` files never go in. The file reads `.env` from the folder you run it in, and real environment variables work too.
+- `.git`, `node_modules`, `tests` and editor folders are left out.
+
+What happens when it runs:
+
+- On first start it unpacks into `~/.cache/eien` and removes older builds of the same app. Later starts skip that step.
+- `storage/` is created in the folder you run it in, starting from the copy in your project, and stays there across new builds. Anything your app writes outside `storage/` is replaced by the next build.
+- `./my-app php leaf db:migrate` runs a script inside the app with the packed PHP.
+- `PORT`, `EIEN_THREADS`, `EIEN_STORAGE` and `EIEN_CACHE` change the port, the worker count and the two folders.
+
+Linux builds use FrankenPHP's glibc runtime, which suits Debian, Ubuntu and most servers. Pass `--musl` for Alpine. The server needs `sh`, `tar` and `gzip`, which every common distribution has.
+
+A built file carries the PHP it was built with. Build again after a PHP security release, since each build fetches the newest runtime.
+
+::: info Needs Eien 5.2
+`eien build` arrived in Eien 5.2.
+:::
+
 ### Updating the runtime
 
 PHP ships security fixes every few weeks, and FrankenPHP rebuilds its binaries with them. The copy Eien downloaded stays as it was until you fetch it again:
@@ -108,7 +143,7 @@ PHP ships security fixes every few weeks, and FrankenPHP rebuilds its binaries w
 php vendor/bin/eien update
 ```
 
-`eien serve` and `eien info` show the PHP version of the runtime, and print a note when it is older than the latest security release Eien knows about. A FrankenPHP you installed yourself is yours to update, with the package manager that installed it.
+`eien serve` and `eien info` show the PHP version of the runtime, and print a note when its PHP or its FrankenPHP is older than the latest security release Eien knows about. A FrankenPHP you installed yourself is yours to update, with the package manager that installed it.
 
 ::: info Needs Eien 5.1.2
 `eien update` and the note arrived in Eien 5.1.2.
