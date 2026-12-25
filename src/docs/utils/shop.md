@@ -189,11 +189,11 @@ A role is a set of permissions:
 | `orders.read` | See orders, customers and payment links |
 | `orders.write` | Create orders, take payment, ship and complete them |
 | `pos.sell` | Use the point of sale, take payment for counter sales and void unpaid ones |
-| `refunds` | Cancel an order that was already paid |
+| `refunds` | Cancel an order that was already paid. Shoply restocks it and tells the customer. The money itself is refunded by hand, from your payment provider |
 | `finance.read` | See invoices and revenue |
 | `settings` | Change store settings |
 | `staff.manage` | Manage staff and roles |
-| `webhooks` | Manage outgoing webhooks |
+| `webhooks` | Reserved for a webhooks screen, which does not exist in the admin yet |
 
 Shoply creates five roles for you. You can edit all of them except owner, or make your own.
 
@@ -382,7 +382,7 @@ On the server the token is `csrf()->token()`, which you can print into your page
 
 ### After the customer pays
 
-The provider sends the customer back to Shoply, which confirms the payment and then redirects to your `return_url` with `order`, `token` and `status` added to the query string. The status is `paid` or `failed`.
+The provider sends the customer back to Shoply, which confirms the payment and then redirects to your `return_url` with `order`, `token` and `status` added to the query string. The status is the order's status: `paid` when the payment went through, and `pending` when the customer left the payment page without paying or the payment was declined. A pending order can still be paid later.
 
 Use the order id and token on that page to show the customer their order:
 
@@ -434,13 +434,13 @@ Every product can carry a `sku` and a `barcode`, set on the product's page in th
 
 ## Point of sale
 
-Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with a USB or Bluetooth scanner, or type a SKU and press Enter. Each scan adds one to the cart, and the same code again adds another. For goods with no code on them, type part of the name and pick the product from the list. In browsers that support `BarcodeDetector`, a Scan with camera button also appears.
+Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with a USB or Bluetooth scanner, or type a SKU and press Enter. Each scan adds one to the cart, and the same code again adds another. For goods with no code on them, type part of the name and pick the product from the list. A Scan with camera button reads barcodes with the camera of a phone or laptop, in any browser, on a page served over HTTPS.
 
 When the cart is right, choose how the customer paid: cash, card terminal or transfer. Shoply cannot see your till or terminal, so it never marks a counter sale as paid on its own. Picking the method is what records the payment and fires `order.paid`.
 
 - A sale does not need a customer. It is filed under a single Walk-in customer, and the order's `source` is `pos`.
 - To put a sale on someone's record, add a customer with a name and a phone number or email. They get the same messages as an online buyer.
-- Type what the customer handed over under Cash given and the till shows the change. Both are saved on the order and printed on the receipt.
+- Type what the customer handed over under Cash given and the till shows the change. The cash given is saved on the order, and both are printed on the receipt.
 - Stock is checked the same way as online checkout, so you cannot sell more than you have.
 - The method is saved on the order as `payment_provider`: `cash`, `terminal` or `transfer`.
 - A counter sale closes as soon as it is paid, since the customer already has the goods.
@@ -535,7 +535,7 @@ A payment link is a page you can send by message or print on a card, for a depos
 
 The customer opens `/shop/pay/{token}`, enters a name and email, and is sent to your billing provider's payment page. Paying records an ordinary order with `source` set to `payment_link`, so stock, events and the Orders screen treat it like any other sale.
 
-- A link can be paused and reopened. A single-use link closes itself after its first payment.
+- A link can be paused and reopened. A single-use link closes itself when its first payment lands. Two people who open it before either has paid can both pay.
 - A link for a product follows the product's current price. A link for an amount keeps that amount.
 - Links need [Leaf Billing](#taking-payments), the same as checkout. Without it, the page says online payment is not set up.
 - The page's own `POST` is exempt from CSRF checks, like the payment webhook.
@@ -641,7 +641,7 @@ return [
 A template for `order.shipped` or `order.delivered` also receives the delivery update as its second argument. A mail server that is down never fails the order: the error is kept in `Leaf\Shop\Notifications::$errors` instead.
 
 ::: warning Emails are on by default
-If your app already has Leaf Mail installed, updating to Shoply 0.2 starts these emails. Set `'enabled' => false` if you send your own.
+If your app already has Leaf Mail installed, installing Shoply starts these emails. Set `'enabled' => false` if you send your own.
 :::
 
 ## SMS <Badge text="New in 0.4" type="tip"/>
@@ -697,7 +697,7 @@ Open a customer and press Send message to email or text them by hand. The custom
 
 ## Importing from Shopify
 
-In Shopify, open Products, choose Export and download the products CSV. In the Shoply admin, open Products, press Import from Shopify, choose the file and press Preview to see what will happen. Then press Import.
+In Shopify, open Products, choose Export and download the products CSV. In the Shoply admin, open Products, press Import, choose the file and press Preview to see what will happen. Then press Import.
 
 Shoply reads the title, description, type (as the category), SKU, barcode, price, inventory quantity, shipping flag, images and status. Draft and archived products come in archived.
 
@@ -737,9 +737,9 @@ These are the events Shoply fires:
 | `order.delivered` | A delivery update marks the order delivered | `$order`, `$update` |
 | `order.completed` | The order is fulfilled: by staff, when a counter sale is paid, or when a paid order is delivered | `$order` |
 | `order.cancelled` | The owner cancels the order | `$order` |
-| `order.failed` | A payment could not be started or did not go through | `$order` |
-| `product.created` | A product is added | `$product` |
-| `product.updated` | A product is edited | `$product` |
+| `order.failed` | The payment page could not be opened, so the order was dropped and its stock put back | `$order` |
+| `product.created` | A product is added in the admin. Imported products do not fire it | `$product` |
+| `product.updated` | A product is edited. Archiving and unarchiving do not fire it | `$product` |
 | `payment_link.created` | A payment link is made | `$link` |
 | `invoice.created` | An invoice is issued | `$invoice` |
 | `invoice.paid` | An invoice is marked as paid | `$invoice` |
@@ -815,15 +815,16 @@ Every delivery is logged in the `shop_webhook_deliveries` table. A failed one is
 php leaf shop:webhooks:retry
 ```
 
-An endpoint that is down never blocks the order or product action that triggered it. Webhooks are sent during the request, so a slow endpoint can add up to 5 seconds to it.
+An endpoint that is down never blocks the order or product action that triggered it. Webhooks are sent during the request, so each slow endpoint can add up to 5 seconds to it.
 
 ## Stock
 
 Stock tracking is a per-product choice, set on the product's page in the admin. For a product that tracks stock:
 
 - Placing an order takes the ordered quantity off the stock.
-- Cancelling an order, or a failed payment, puts it back.
-- An order for more than what is left is refused with a `422`.
+- Cancelling an order puts it back. So does a checkout whose payment page could not be opened.
+- An order that is waiting for payment keeps its stock until it is paid or cancelled. A customer who leaves the payment page leaves a pending order behind, and it holds its stock until someone cancels it in the admin.
+- An order for more than what is left is refused with a `422`. When two orders arrive together for the last one, one gets it and the other gets the `422`.
 
 Products that do not track stock can always be ordered.
 
