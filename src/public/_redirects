@@ -3,6 +3,12 @@ http://pt-br.leafphp.dev/*         https://leafphp.dev/  301!
 https://pt-br.leafphp.dev/*        https://leafphp.dev/  301!
 
 /blog/                              https://blog.leafphp.dev
+/changes                            https://blog.leafphp.dev
+/changes/                           https://blog.leafphp.dev
+/changelog                          https://blog.leafphp.dev
+/changelog/                         https://blog.leafphp.dev
+/releases                           https://blog.leafphp.dev
+/releases/                          https://blog.leafphp.dev
 /finance/                           https://finance.leafphp.dev
 /modules/auth/                      /docs/auth/
 /modules/auth/*                     /docs/auth/:splat
