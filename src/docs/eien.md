@@ -328,6 +328,31 @@ exit;
 
 The `method_exists` check and the trailing `exit` keep the package working with versions of the HTTP module that predate worker mode.
 
+## For runtime authors
+
+FrankenPHP runs Leaf's request loop through `frankenphp_handle_request()`. A runtime that hands requests to PHP in its own way can serve a Leaf app in worker mode too, by doing these steps in each worker process:
+
+1. **Start PHP with `LEAF_WORKER=1` in the environment.** Leaf reads it once, while Composer loads its helpers, so setting it from the app is too late. It is ignored on SAPIs that start PHP for every request (`fpm-fcgi`, `cgi-fcgi`, `cli-server`, `apache2handler` and `litespeed`), so a variable left in the environment of one of those servers changes nothing.
+2. **Run the app's entry script once.** There is no request to serve yet, so `app()->run()` returns `true` instead of dispatching. The routes, middleware and config the script registered stay in memory.
+3. **For each request, call `App::handleWorkerRequest()`.** Before the call, the runtime fills `$_SERVER`, `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES` and `php://input` for that request, and starts it with no session open. Leaf then builds new request, response and headers objects, runs the resets registered with `App::onWorkerRequest()` and dispatches the route. The response goes out through PHP's usual `header()` and output functions, which the runtime collects as it would for a classic script. `response()->exit()` and redirects end the request and return from the call, and an uncaught exception gets Leaf's error page the same way.
+4. **Once the response is out, call `App::finishWorkerRequest()`.** It writes and closes the session, then runs the releases from `App::afterWorkerRequest()` and the work queued with `defer()`.
+
+`handleWorkerRequest()` and `finishWorkerRequest()` always go together, once per request and in that order. Without the second call, the session stays open and the releases and deferred work never run, so the next request in the worker starts with what the last one left behind.
+
+```php
+// the runtime's worker script, simplified
+require __DIR__ . '/index.php'; // ends with app()->run(), which returns true here
+
+while ($request = $runtime->waitForRequest()) {
+    $runtime->populateSuperglobals($request);
+
+    \Leaf\App::handleWorkerRequest();
+    $runtime->sendResponse();
+
+    \Leaf\App::finishWorkerRequest();
+}
+```
+
 ## Performance
 
 These are our own measurements, and yours will differ with hardware and with what your routes do.
