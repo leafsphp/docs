@@ -186,6 +186,7 @@ A role is a set of permissions:
 | `products.read` | See products and categories |
 | `products.write` | Create, edit, archive and import products |
 | `inventory.adjust` | Change stock levels |
+| `inventory.history` | See the stock history: every change to stock, with who made it and why |
 | `orders.read` | See orders, customers and payment links |
 | `orders.write` | Create orders, take payment, ship and complete them |
 | `pos.sell` | Use the point of sale, take payment for counter sales and void unpaid ones |
@@ -847,7 +848,7 @@ Shoply keeps three numbers for a product:
 | Restock or correction | | +n or -n | +n or -n |
 | Shopify import | | set to the file's quantity | follows |
 
-Orders, counter sales and imports write their own rows. To change stock by hand, open the product and press Adjust, then enter the change and a reason. Use a minus to remove stock. This needs the `inventory.adjust` permission. The product's history sits under the form, and Inventory adjustments in the admin lists every change with filters for product, type, person and date.
+Orders, counter sales and imports write their own rows. To change stock by hand, open the product and press Adjust, then enter the change and a reason. Use a minus to remove stock. This needs the `inventory.adjust` permission. The product's history sits under the form, and Inventory adjustments in the admin lists every change with filters for product, type, person and date. Both need the `inventory.history` permission, which only the owner has until you give it to a role. Someone without it can still adjust stock, and their change is still recorded under their name.
 
 To move stock from your own code, go through the `Inventory` service so the change lands in the ledger:
 
