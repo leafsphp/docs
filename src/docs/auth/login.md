@@ -64,6 +64,60 @@ $data = auth()->data();
 
 If you want to use a couple of fields from the user within your application, you can use the user method. You can find the documentation for the Auth user method [here](/docs/auth/user).
 
+## Refreshing tokens <Badge text="New" />
+
+When a user signs in with token auth, Leaf gives you two tokens. The access token is what your app sends with every request. The refresh token has one job, which is to get a new pair when the access token runs out, so the user does not have to sign in again.
+
+A refresh token cannot be used to sign in. `auth()->user()` and the auth middleware refuse it. Send it to a route of its own instead:
+
+```php
+app()->post('/auth/refresh', function () {
+    $refreshed = auth()->refresh();
+
+    if (!$refreshed) {
+        return response()->json(auth()->errors(), 401);
+    }
+
+    $tokens = auth()->tokens();
+
+    return response()->json([
+        'accessToken' => $tokens['access'],
+        'refreshToken' => $tokens['refresh'],
+    ]);
+});
+```
+
+`refresh()` reads the refresh token from the `Authorization: Bearer` header. You can also pass it in yourself:
+
+```php
+$refreshToken = request()->get('refreshToken');
+$refreshed = auth()->refresh($refreshToken);
+```
+
+Refresh tokens are for token auth only. With session auth on, `refresh()` returns `false`.
+
+### How long tokens last
+
+```php
+auth()->config('token.lifetime', 60 * 60);
+auth()->config('token.refresh.lifetime', 60 * 60 * 24 * 30);
+```
+
+- `token.lifetime` is how long an access token lasts, in seconds or as text like `'1 hour'`. `0` means it never expires
+- `token.refresh.lifetime` is how long a refresh token lasts. Leave it unset and it lasts 3 days longer than the access token
+
+By default, refreshing does not buy more time. The new pair ends when the original refresh token would have ended, and after that the user signs in again. To start the clock again on every refresh, turn on `token.refresh.extend`:
+
+```php
+auth()->config('token.refresh.extend', true);
+```
+
+::: warning Extending has a cost
+With `token.refresh.extend` on, someone who steals a refresh token can keep renewing it for as long as they keep using it. Leave it off unless your users need to stay signed in for long stretches.
+:::
+
+A refresh token can be used more than once until it expires, and the old pair keeps working after a refresh. If you need to cut every token off at once, change `token.secret`. That signs out everyone who uses token auth.
+
 ## Switching to session auth
 
 Leaf uses token based authentication by default which uses a JWT to authenticate your users. Sessions are a more common way to authenticate users in fullstack applications. To switch to session based authentication, you can update your auth config:
